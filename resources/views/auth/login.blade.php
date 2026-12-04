@@ -74,7 +74,7 @@
                             <i class="fa-solid fa-user text-sm"></i>
                         </div>
                         <input type="text" name="username" value="{{ old('username') }}" required autocomplete="username"
-                               placeholder="Contoh: 3157 (Siswa) atau admin"
+                               placeholder="Contoh: 3157"
                                class="w-full pl-10 pr-4 py-3 rounded-xl border border-slate-200 text-sm font-medium focus:outline-none focus:ring-2 focus:ring-brand-500 focus:border-transparent transition-all">
                     </div>
                 </div>

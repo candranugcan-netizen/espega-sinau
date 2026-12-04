@@ -376,6 +376,54 @@ class AppServiceProvider extends ServiceProvider
                     $table->timestamps();
                 });
             }
+
+            // 10. Skema Tabel Pemilihan OSIS (Pilketos)
+            if (!\Illuminate\Support\Facades\Schema::hasTable('osis_elections')) {
+                \Illuminate\Support\Facades\Schema::create('osis_elections', function (\Illuminate\Database\Schema\Blueprint $table) {
+                    $table->id();
+                    $table->unsignedBigInteger('academic_year_id')->nullable()->index();
+                    $table->string('judul', 200);
+                    $table->text('deskripsi')->nullable();
+                    $table->string('status', 20)->default('draft')->index(); // draft, berlangsung, selesai
+                    $table->boolean('is_active')->default(false)->index();
+                    $table->boolean('tampilkan_hasil')->default(false);
+                    $table->dateTime('waktu_mulai')->nullable();
+                    $table->dateTime('waktu_selesai')->nullable();
+                    $table->timestamps();
+                });
+            }
+
+            if (!\Illuminate\Support\Facades\Schema::hasTable('osis_candidates')) {
+                \Illuminate\Support\Facades\Schema::create('osis_candidates', function (\Illuminate\Database\Schema\Blueprint $table) {
+                    $table->id();
+                    $table->unsignedBigInteger('osis_election_id')->index();
+                    $table->unsignedInteger('nomor_urut')->default(1);
+                    $table->string('nama_ketua', 120);
+                    $table->string('kelas_ketua', 50)->nullable();
+                    $table->string('nama_wakil', 120)->nullable();
+                    $table->string('kelas_wakil', 50)->nullable();
+                    $table->string('foto', 255)->nullable();
+                    $table->string('slogan', 200)->nullable();
+                    $table->text('visi')->nullable();
+                    $table->text('misi')->nullable();
+                    $table->timestamps();
+                });
+            }
+
+            if (!\Illuminate\Support\Facades\Schema::hasTable('osis_votes')) {
+                \Illuminate\Support\Facades\Schema::create('osis_votes', function (\Illuminate\Database\Schema\Blueprint $table) {
+                    $table->id();
+                    $table->unsignedBigInteger('osis_election_id')->index();
+                    $table->unsignedBigInteger('osis_candidate_id')->index();
+                    $table->unsignedBigInteger('user_id')->index();
+                    $table->string('nis_pemilih', 50)->nullable();
+                    $table->string('kelas_pemilih', 50)->nullable();
+                    $table->timestamp('voted_at')->nullable();
+                    $table->timestamps();
+
+                    $table->unique(['osis_election_id', 'user_id'], 'osis_votes_election_user_unique');
+                });
+            }
         } catch (\Throwable $e) {
             // Abaikan jika database belum siap
         }

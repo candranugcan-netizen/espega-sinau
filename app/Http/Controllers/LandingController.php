@@ -61,7 +61,12 @@ class LandingController extends Controller
             $query->where('kategori', $request->input('kategori'));
         }
 
-        $beritaList = $query->orderBy('tanggal', 'desc')->orderBy('id', 'desc')->paginate(6)->withQueryString();
+        $beritaList = $query->orderBy('tanggal', 'desc')->orderBy('id', 'desc')->paginate(7)->withQueryString();
+        $headlineBerita = Berita::where('tampil_di_web', true)
+            ->with(['user', 'academicYear'])
+            ->orderBy('tanggal', 'desc')
+            ->orderBy('id', 'desc')
+            ->first();
         $academicYears = AcademicYear::orderBy('nama', 'desc')->get();
         $activeYear = AcademicYear::getActive();
 
@@ -91,6 +96,7 @@ class LandingController extends Controller
             'subjects',
             'totalUjian',
             'beritaList',
+            'headlineBerita',
             'academicYears',
             'activeYear',
             'bulanList'

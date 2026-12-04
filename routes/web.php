@@ -4,6 +4,7 @@ use App\Http\Controllers\Admin;
 use App\Http\Controllers\Auth\LoginController;
 use App\Http\Controllers\Guru;
 use App\Http\Controllers\LandingController;
+use App\Http\Controllers\OsisPublicController;
 use App\Http\Controllers\Siswa;
 use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Route;
@@ -51,6 +52,16 @@ Route::get('/', [LandingController::class, 'index'])->name('landing');
 Route::get('/berita/{slug}', [LandingController::class, 'show'])->name('berita.show');
 Route::post('/permohonan-informasi', [LandingController::class, 'storePermohonan'])->name('permohonan.store');
 Route::post('/permohonan-informasi/cek', [LandingController::class, 'cekPermohonan'])->name('permohonan.cek');
+
+// 1B. Pemilihan Ketua & Wakil Ketua OSIS (E-Voting Pilketos)
+Route::prefix('pemilihan-osis')->name('osis.')->group(function () {
+    Route::get('/', [OsisPublicController::class, 'landing'])->name('landing');
+    Route::get('/login', [OsisPublicController::class, 'showLogin'])->name('login');
+    Route::post('/login', [OsisPublicController::class, 'login'])->name('login.post');
+    Route::get('/vote', [OsisPublicController::class, 'votePage'])->name('vote');
+    Route::post('/vote', [OsisPublicController::class, 'submitVote'])->name('vote.post');
+    Route::match(['get', 'post'], '/logout', [OsisPublicController::class, 'logout'])->name('logout');
+});
 
 // 2. Autentikasi Pengguna
 Route::get('/login', [LoginController::class, 'showLoginForm'])->name('login');
@@ -161,6 +172,17 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', 'role:admin'])->grou
     Route::get('/permohonan-informasi', [Admin\PermohonanInformasiController::class, 'index'])->name('permohonan.index');
     Route::put('/permohonan-informasi/{permohonan}', [Admin\PermohonanInformasiController::class, 'update'])->name('permohonan.update');
     Route::delete('/permohonan-informasi/{permohonan}', [Admin\PermohonanInformasiController::class, 'destroy'])->name('permohonan.destroy');
+
+    // Manajemen Pemilihan OSIS (Pilketos)
+    Route::get('/osis', [Admin\OsisController::class, 'index'])->name('osis.index');
+    Route::post('/osis/elections', [Admin\OsisController::class, 'storeElection'])->name('osis.elections.store');
+    Route::put('/osis/elections/{election}', [Admin\OsisController::class, 'updateElection'])->name('osis.elections.update');
+    Route::delete('/osis/elections/{election}', [Admin\OsisController::class, 'destroyElection'])->name('osis.elections.destroy');
+    Route::post('/osis/elections/{election}/activate', [Admin\OsisController::class, 'setActiveElection'])->name('osis.elections.activate');
+    Route::post('/osis/elections/{election}/reset-votes', [Admin\OsisController::class, 'resetVotes'])->name('osis.elections.reset_votes');
+    Route::post('/osis/candidates', [Admin\OsisController::class, 'storeCandidate'])->name('osis.candidates.store');
+    Route::put('/osis/candidates/{candidate}', [Admin\OsisController::class, 'updateCandidate'])->name('osis.candidates.update');
+    Route::delete('/osis/candidates/{candidate}', [Admin\OsisController::class, 'destroyCandidate'])->name('osis.candidates.destroy');
 });
 
 // 4. Modul Guru Pengampu

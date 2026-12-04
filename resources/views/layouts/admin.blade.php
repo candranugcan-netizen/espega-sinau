@@ -72,6 +72,10 @@
             </a>
 
             <div class="text-[11px] font-bold text-slate-500 uppercase tracking-wider px-3 mt-5 mb-2">Layanan & Publik</div>
+            <a href="{{ route('admin.osis.index') }}" class="flex items-center gap-3 px-3.5 py-2.5 rounded-xl transition-colors {{ request()->routeIs('admin.osis.*') ? 'bg-brand-600 text-white font-bold shadow-sm' : 'hover:bg-slate-800 text-slate-400 hover:text-white' }}">
+                <i class="fa-solid fa-check-to-slot w-5 text-center"></i>
+                <span>Pemilihan OSIS</span>
+            </a>
             <a href="{{ route('admin.berita.index') }}" class="flex items-center gap-3 px-3.5 py-2.5 rounded-xl transition-colors {{ request()->routeIs('admin.berita.*') ? 'bg-brand-600 text-white font-bold shadow-sm' : 'hover:bg-slate-800 text-slate-400 hover:text-white' }}">
                 <i class="fa-solid fa-newspaper w-5 text-center"></i>
                 <span>Berita & Buku Harian</span>
