@@ -5,6 +5,8 @@ use App\Http\Controllers\Auth\LoginController;
 use App\Http\Controllers\Guru;
 use App\Http\Controllers\LandingController;
 use App\Http\Controllers\OsisPublicController;
+use App\Http\Controllers\Perpus\PerpusDashboardController;
+use App\Http\Controllers\PerpustakaanPublicController;
 use App\Http\Controllers\Siswa;
 use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Route;
@@ -61,6 +63,15 @@ Route::prefix('pemilihan-osis')->name('osis.')->group(function () {
     Route::get('/vote', [OsisPublicController::class, 'votePage'])->name('vote');
     Route::post('/vote', [OsisPublicController::class, 'submitVote'])->name('vote.post');
     Route::match(['get', 'post'], '/logout', [OsisPublicController::class, 'logout'])->name('logout');
+});
+
+// 1C. Perpustakaan Widya Mandala (OPAC, Rak Buku, Baca Online, Buku Tamu)
+Route::prefix('perpustakaan')->name('perpus.')->group(function () {
+    Route::get('/', [PerpustakaanPublicController::class, 'index'])->name('landing');
+    Route::post('/reader-login', [PerpustakaanPublicController::class, 'loginReader'])->name('reader.login');
+    Route::match(['get', 'post'], '/reader-logout', [PerpustakaanPublicController::class, 'logoutReader'])->name('reader.logout');
+    Route::post('/buku-tamu', [PerpustakaanPublicController::class, 'storeGuestbook'])->name('guestbook.store');
+    Route::get('/baca/{book}', [PerpustakaanPublicController::class, 'readBook'])->name('read');
 });
 
 // 2. Autentikasi Pengguna
@@ -183,6 +194,38 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', 'role:admin'])->grou
     Route::post('/osis/candidates', [Admin\OsisController::class, 'storeCandidate'])->name('osis.candidates.store');
     Route::put('/osis/candidates/{candidate}', [Admin\OsisController::class, 'updateCandidate'])->name('osis.candidates.update');
     Route::delete('/osis/candidates/{candidate}', [Admin\OsisController::class, 'destroyCandidate'])->name('osis.candidates.destroy');
+});
+
+// 3B. Modul Khusus Pengelola Perpustakaan Widya Mandala (Terpisah dari Admin)
+Route::prefix('panel-perpus')->name('perpus.')->middleware(['auth', 'role:perpustakaan'])->group(function () {
+    Route::get('/', [PerpusDashboardController::class, 'dashboard'])->name('dashboard');
+
+    // Bibliografi & Koleksi Buku
+    Route::get('/books', [PerpusDashboardController::class, 'books'])->name('books');
+    Route::post('/books', [PerpusDashboardController::class, 'storeBook'])->name('books.store');
+    Route::post('/books/import', [PerpusDashboardController::class, 'importBooks'])->name('books.import');
+    Route::get('/books/template', [PerpusDashboardController::class, 'templateBooks'])->name('books.template');
+    Route::put('/books/{book}', [PerpusDashboardController::class, 'updateBook'])->name('books.update');
+    Route::delete('/books/{book}', [PerpusDashboardController::class, 'destroyBook'])->name('books.destroy');
+
+    // Kelola Anggota Perpustakaan (Siswa & Guru)
+    Route::get('/members', [PerpusDashboardController::class, 'members'])->name('members');
+    Route::post('/members/sync', [PerpusDashboardController::class, 'syncMembers'])->name('members.sync');
+    Route::post('/members', [PerpusDashboardController::class, 'storeMember'])->name('members.store');
+    Route::post('/members/{member}/toggle', [PerpusDashboardController::class, 'toggleMemberStatus'])->name('members.toggle');
+    Route::delete('/members/{member}', [PerpusDashboardController::class, 'destroyMember'])->name('members.destroy');
+
+    // Sirkulasi Peminjaman & Pengembalian
+    Route::get('/circulation', [PerpusDashboardController::class, 'circulation'])->name('circulation');
+    Route::post('/circulation', [PerpusDashboardController::class, 'storeLoan'])->name('circulation.store');
+    Route::post('/circulation/{loan}/return', [PerpusDashboardController::class, 'returnLoan'])->name('circulation.return');
+    Route::post('/circulation/{loan}/extend', [PerpusDashboardController::class, 'extendLoan'])->name('circulation.extend');
+
+    // Buku Tamu, Rekap Pengunjung & Export PDF
+    Route::get('/visitors', [PerpusDashboardController::class, 'visitors'])->name('visitors');
+    Route::post('/visitors', [PerpusDashboardController::class, 'storeVisitManual'])->name('visitors.store');
+    Route::delete('/visitors/{visit}', [PerpusDashboardController::class, 'destroyVisit'])->name('visitors.destroy');
+    Route::get('/reports/pdf', [PerpusDashboardController::class, 'exportPdfReport'])->name('reports.pdf');
 });
 
 // 4. Modul Guru Pengampu

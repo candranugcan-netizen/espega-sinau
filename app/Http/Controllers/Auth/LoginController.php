@@ -83,6 +83,8 @@ class LoginController extends Controller
     {
         if ($user->isAdmin()) {
             return redirect()->route('admin.dashboard');
+        } elseif ($user->isPerpustakaan()) {
+            return redirect()->route('perpus.dashboard');
         } elseif ($user->isGuru()) {
             return redirect()->route('guru.dashboard');
         } else {

@@ -3,38 +3,6 @@
 @section('title', 'SMP Negeri 3 Ngawen - Religius, Berprestasi, Berbudaya')
 
 @section('body')
-<!-- Top Utility Bar (Sleek, Clean, Informative) -->
-<div class="bg-slate-900 text-slate-300 text-xs py-2 border-b border-slate-800">
-    <div class="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 flex items-center justify-between gap-3 sm:gap-4">
-        <!-- Left: Portal Badge & Title -->
-        <div class="flex items-center gap-2.5 truncate">
-            <span class="inline-flex items-center gap-1.5 bg-brand-600/20 text-brand-300 text-[10px] font-extrabold uppercase px-2 py-0.5 rounded border border-brand-500/30 shrink-0">
-                <i class="fa-solid fa-graduation-cap text-amber-400"></i> Portal Resmi
-            </span>
-            <span class="text-[11px] sm:text-xs text-slate-300 truncate font-medium">
-                Website & Sistem Asesmen SMP Negeri 3 Ngawen (ESPEGA)
-            </span>
-        </div>
-
-        <!-- Right: Schedule, Location, NPSN -->
-        <div class="hidden md:flex items-center gap-4 text-[11px] text-slate-400 shrink-0">
-            <span class="flex items-center gap-1.5">
-                <i class="fa-regular fa-clock text-brand-400"></i>
-                <span>Senin - Jumat: 07.00 - 15.30 WIB</span>
-            </span>
-            <span class="w-1 h-1 rounded-full bg-slate-700"></span>
-            <span class="flex items-center gap-1.5">
-                <i class="fa-solid fa-location-dot text-brand-400"></i>
-                <span>Gunungkidul, D.I. Yogyakarta</span>
-            </span>
-            <span class="w-1 h-1 rounded-full bg-slate-700"></span>
-            <span class="font-mono text-[10px] bg-slate-800 text-slate-300 font-semibold px-2 py-0.5 rounded border border-slate-700">
-                NPSN: 20402027
-            </span>
-        </div>
-    </div>
-</div>
-
 <!-- Main Navigation Header (Clean, Sticky with Glassmorphism) -->
 <header class="sticky top-0 z-40 bg-white/95 backdrop-blur-md border-b border-slate-200/90 shadow-sm transition-all duration-200">
     <div class="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8">
@@ -92,6 +60,11 @@
                             <i class="fa-solid fa-gauge-high text-xs"></i>
                             <span>Panel Admin</span>
                         </a>
+                    @elseif(auth()->user()->isPerpustakaan())
+                        <a href="{{ route('perpus.dashboard') }}" class="hidden sm:inline-flex items-center justify-center gap-1.5 sm:gap-2 px-3 sm:px-4 py-2 rounded-xl bg-brand-600 hover:bg-brand-700 text-white font-extrabold text-xs shadow-sm hover:shadow transition-all shrink-0 whitespace-nowrap">
+                            <i class="fa-solid fa-book-open-reader text-xs"></i>
+                            <span>Panel Perpus</span>
+                        </a>
                     @elseif(auth()->user()->isGuru())
                         <a href="{{ route('guru.dashboard') }}" class="hidden sm:inline-flex items-center justify-center gap-1.5 sm:gap-2 px-3 sm:px-4 py-2 rounded-xl bg-brand-600 hover:bg-brand-700 text-white font-extrabold text-xs shadow-sm hover:shadow transition-all shrink-0 whitespace-nowrap">
                             <i class="fa-solid fa-chalkboard-user text-xs"></i>
@@ -140,6 +113,10 @@
             <i class="fa-solid fa-award w-5 text-center text-slate-400"></i>
             <span>Program Unggulan</span>
         </a>
+        <a href="{{ route('perpus.landing') }}" onclick="toggleMobileNav()" class="flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-xs font-bold text-slate-700 hover:text-brand-600 hover:bg-brand-50/70 transition-colors">
+            <i class="fa-solid fa-book-open-reader w-5 text-center text-brand-600"></i>
+            <span>Perpustakaan Widya Mandala</span>
+        </a>
         <a href="{{ route('osis.landing') }}" onclick="toggleMobileNav()" class="flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-xs font-bold text-amber-800 bg-amber-50 hover:bg-amber-100 transition-colors">
             <i class="fa-solid fa-check-to-slot w-5 text-center text-amber-600"></i>
             <span>Pemilihan OSIS (Pilketos)</span>
@@ -156,6 +133,11 @@
                     <a href="{{ route('admin.dashboard') }}" class="w-full flex items-center justify-center gap-2 py-3 px-4 rounded-xl bg-brand-600 text-white font-extrabold text-xs shadow-sm">
                         <i class="fa-solid fa-gauge-high"></i>
                         <span>Panel Admin</span>
+                    </a>
+                @elseif(auth()->user()->isPerpustakaan())
+                    <a href="{{ route('perpus.dashboard') }}" class="w-full flex items-center justify-center gap-2 py-3 px-4 rounded-xl bg-brand-600 text-white font-extrabold text-xs shadow-sm">
+                        <i class="fa-solid fa-book-open-reader"></i>
+                        <span>Panel Perpustakaan</span>
                     </a>
                 @elseif(auth()->user()->isGuru())
                     <a href="{{ route('guru.dashboard') }}" class="w-full flex items-center justify-center gap-2 py-3 px-4 rounded-xl bg-brand-600 text-white font-extrabold text-xs shadow-sm">
@@ -194,196 +176,73 @@
     }
 </script>
 
-<!-- Hero Section (Compact & News-Spotlight) -->
-<section id="beranda" class="bg-slate-50 border-b border-slate-200 pt-8 pb-10 lg:py-12">
-    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        <div class="grid lg:grid-cols-12 gap-8 lg:gap-10 items-center">
-            
-            <!-- Left Hero Content -->
-            <div class="lg:col-span-7 space-y-5 text-center lg:text-left">
-                <div class="inline-flex max-w-full items-center gap-2 px-3.5 py-1.5 rounded-lg bg-white border border-slate-200 text-brand-700 text-xs font-bold uppercase tracking-wider leading-relaxed shadow-sm">
-                    <span class="w-2 h-2 rounded-full bg-brand-600 shrink-0"></span>
-                    <span class="min-w-0 break-words">Portal Berita, Informasi &amp; CBT SMPN 3 NGAWEN</span>
-                </div>
+<!-- Hero Section (Full-Screen Mobile & Desktop Blue-Accented Blurred Photo Slideshow) -->
+<section id="beranda" class="relative overflow-hidden bg-brand-700 border-b border-brand-800 min-h-[calc(100svh-4rem)] sm:min-h-[calc(100vh-5rem)] flex items-center py-10 sm:py-16">
+    <!-- Background Slideshow Foto Blur Aksen Biru -->
+    <div id="heroBgSlideshow" class="absolute inset-0 z-0 overflow-hidden pointer-events-none select-none">
+        @foreach($heroPhotos ?? [asset('assets/img/logo-espega.png')] as $idx => $photoUrl)
+            <img src="{{ $photoUrl }}"
+                 alt="Suasana SMP Negeri 3 Ngawen"
+                 class="hero-bg-slide absolute inset-0 w-full h-full object-cover scale-110 blur-md brightness-105 transition-opacity duration-1000 {{ $idx === 0 ? 'opacity-100' : 'opacity-0' }}">
+        @endforeach
+        <div class="absolute inset-0 bg-brand-700/75"></div>
+    </div>
 
-                <h1 class="text-3xl sm:text-4xl lg:text-[2.75rem] font-extrabold tracking-tight text-slate-900 leading-[1.18]">
-                    Warta Sekolah &amp; <span class="text-brand-600">Ekosistem Edukasi</span> Digital SMPN 3 Ngawen.
-                </h1>
+    <div class="relative z-10 max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 w-full">
+        <div class="max-w-3xl mx-auto space-y-6 text-center">
 
-                <p class="text-sm sm:text-base text-slate-600 leading-relaxed max-w-2xl mx-auto lg:mx-0">
-                    Ikuti kabar terbaru kegiatan sekolah, prestasi siswa, serta jurnal pembelajaran harian guru — terintegrasi dengan layanan asesmen mandiri <strong>Espega Sinau (CBT)</strong> yang religius, berprestasi, dan berbudaya.
-                </p>
+            <h1 class="text-3xl sm:text-5xl lg:text-6xl font-extrabold tracking-tight text-white leading-[1.15]">
+                Warta Sekolah &amp; <span class="text-brand-100 decoration-white/40 decoration-2">Edukasi Digital</span> SMPN 3 Ngawen.
+            </h1>
 
-                <div class="flex flex-col sm:flex-row items-center justify-center lg:justify-start gap-3 pt-1">
-                    <a href="#berita" class="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-6 py-3.5 rounded-xl bg-brand-600 hover:bg-brand-700 text-white font-bold text-sm shadow-sm transition-colors whitespace-nowrap shrink-0">
-                        <i class="fa-solid fa-newspaper"></i>
-                        <span class="whitespace-nowrap">Jelajahi Warta &amp; Berita</span>
-                    </a>
-                    <a href="{{ route('login') }}" class="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-6 py-3.5 rounded-xl bg-white hover:bg-slate-100 text-slate-800 font-bold text-sm border border-slate-300 shadow-sm transition-colors whitespace-nowrap shrink-0">
-                        <i class="fa-solid fa-laptop-file text-brand-600"></i>
-                        <span class="whitespace-nowrap">Masuk Espega Sinau</span>
-                    </a>
-                </div>
+            <p class="text-sm sm:text-base lg:text-lg text-brand-50 font-medium leading-relaxed max-w-2xl mx-auto">
+                Ikuti kabar terbaru kegiatan sekolah, prestasi siswa, serta jurnal pembelajaran harian guru — terintegrasi dengan layanan asesmen mandiri <strong>Espega Sinau</strong> yang religius, berprestasi, dan berbudaya.
+            </p>
 
-                <!-- Fast Badges -->
-                <div class="hidden sm:flex pt-4 border-t border-slate-200 flex-wrap items-center justify-center lg:justify-start gap-5 text-xs font-semibold text-slate-600">
-                    <div class="flex items-center gap-2">
-                        <i class="fa-solid fa-certificate text-emerald-600 text-base"></i>
-                        <span>Akreditasi B</span>
-                    </div>
-                    <div class="flex items-center gap-2">
-                        <i class="fa-solid fa-hand-holding-heart text-amber-600 text-base"></i>
-                        <span>Pendidikan Inklusi &amp; Gotong Royong</span>
-                    </div>
-                    <div class="flex items-center gap-2">
-                        <i class="fa-solid fa-shield-halved text-brand-600 text-base"></i>
-                        <span>CBT Berintegritas &amp; Mandiri</span>
-                    </div>
-                </div>
+            <div class="flex flex-col sm:flex-row items-center justify-center gap-3 pt-2">
+                <a href="{{ route('perpus.landing') }}" class="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-7 py-3.5 rounded-xl bg-white hover:bg-brand-50 text-brand-700 font-extrabold text-sm shadow-sm transition-colors whitespace-nowrap shrink-0">
+                    <i class="fa-solid fa-book-open-reader"></i>
+                    <span class="whitespace-nowrap">Perpustakaan Widya Mandala</span>
+                </a>
+                <a href="{{ route('login') }}" class="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-7 py-3.5 rounded-xl bg-brand-800/90 hover:bg-brand-900 text-white font-bold text-sm border border-white/25 shadow-sm transition-colors whitespace-nowrap shrink-0">
+                    <i class="fa-solid fa-laptop-file text-brand-200"></i>
+                    <span class="whitespace-nowrap">Masuk Espega Sinau</span>
+                </a>
             </div>
 
-            <!-- Right Hero Card: Sorotan Berita Terkini -->
-            <div class="lg:col-span-5">
-                @if(isset($headlineBerita) && $headlineBerita)
-                    <div class="bg-white rounded-2xl overflow-hidden shadow-md border border-slate-200 hover:border-brand-300 transition-colors">
-                        <div class="px-5 py-3 bg-slate-900 text-white flex items-center justify-between gap-2">
-                            <span class="inline-flex items-center gap-2 text-[11px] font-extrabold uppercase tracking-wider text-amber-300">
-                                <span class="w-2 h-2 rounded-full bg-amber-400 animate-pulse"></span>
-                                Sorotan Berita Terkini
-                            </span>
-                            <span class="text-[11px] text-slate-300 font-medium">
-                                {{ $headlineBerita->tanggal ? $headlineBerita->tanggal->format('d M Y') : '-' }}
-                            </span>
-                        </div>
-
-                        @if($headlineBerita->gambar)
-                            <div class="h-44 sm:h-48 overflow-hidden bg-slate-100 border-b border-slate-100 relative">
-                                <img src="{{ asset($headlineBerita->gambar) }}" alt="{{ $headlineBerita->judul }}" class="w-full h-full object-cover">
-                                @if($headlineBerita->academicYear)
-                                    <span class="absolute bottom-2.5 left-2.5 px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-slate-900/80 text-white backdrop-blur-sm">
-                                        TA: {{ $headlineBerita->academicYear->nama }}
-                                    </span>
-                                @endif
-                            </div>
-                        @else
-                            <div class="h-32 bg-brand-50 flex items-center justify-center text-brand-400 border-b border-slate-100 relative">
-                                <i class="fa-solid fa-newspaper text-4xl"></i>
-                                @if($headlineBerita->academicYear)
-                                    <span class="absolute bottom-2.5 left-2.5 px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-slate-900/80 text-white backdrop-blur-sm">
-                                        TA: {{ $headlineBerita->academicYear->nama }}
-                                    </span>
-                                @endif
-                            </div>
-                        @endif
-
-                        <div class="p-5 space-y-3">
-                            <div class="flex items-center justify-between gap-2 text-[11px]">
-                                @if($headlineBerita->kategori === 'buku_harian')
-                                    <span class="px-2 py-0.5 rounded bg-amber-50 font-bold text-amber-800 border border-amber-200">Buku Harian Guru</span>
-                                @elseif($headlineBerita->kategori === 'prestasi')
-                                    <span class="px-2 py-0.5 rounded bg-emerald-50 font-bold text-emerald-800 border border-emerald-200">Prestasi Siswa</span>
-                                @elseif($headlineBerita->kategori === 'pengumuman')
-                                    <span class="px-2 py-0.5 rounded bg-purple-50 font-bold text-purple-800 border border-purple-200">Pengumuman</span>
-                                @else
-                                    <span class="px-2 py-0.5 rounded bg-blue-50 font-bold text-brand-700 border border-blue-200">Berita Sekolah</span>
-                                @endif
-                                <span class="text-slate-400 truncate">
-                                    <i class="fa-solid fa-user-pen text-[10px] mr-1"></i>{{ $headlineBerita->user->nama_lengkap ?? 'Admin / Guru' }}
-                                </span>
-                            </div>
-
-                            <h2 class="font-extrabold text-slate-900 text-base sm:text-lg leading-snug line-clamp-2">
-                                {{ $headlineBerita->judul }}
-                            </h2>
-
-                            <p class="text-xs text-slate-600 leading-relaxed line-clamp-2">
-                                {{ $headlineBerita->ringkasan ?: Str::limit(strip_tags($headlineBerita->konten), 120) }}
-                            </p>
-
-                            <script type="application/json" id="headline-berita-data">
-                            {!! json_encode([
-                                'judul' => $headlineBerita->judul,
-                                'penulis' => $headlineBerita->user->nama_lengkap ?? 'Bapak/Ibu Guru',
-                                'tanggal' => $headlineBerita->tanggal ? $headlineBerita->tanggal->format('d F Y') : '',
-                                'ta' => $headlineBerita->academicYear?->full_label ?? '',
-                                'foto' => $headlineBerita->gambar ? asset($headlineBerita->gambar) : '',
-                                'konten' => $headlineBerita->konten
-                            ], JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_AMP | JSON_HEX_QUOT | JSON_UNESCAPED_UNICODE) !!}
-                            </script>
-
-                            <div class="pt-2 flex items-center gap-2.5">
-                                <button type="button" onclick="bacaBeritaFromElement('headline-berita-data')" class="flex-1 py-2.5 px-3 rounded-xl bg-brand-600 hover:bg-brand-700 text-white font-bold text-xs flex items-center justify-center gap-1.5 transition-colors">
-                                    <i class="fa-solid fa-expand text-[11px]"></i>
-                                    <span>Baca Cepat</span>
-                                </button>
-                                <a href="{{ route('berita.show', $headlineBerita->slug) }}" class="flex-1 py-2.5 px-3 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 font-bold text-xs flex items-center justify-center gap-1.5 transition-colors">
-                                    <span>Selengkapnya</span>
-                                    <i class="fa-solid fa-arrow-right text-[11px]"></i>
-                                </a>
-                            </div>
-                        </div>
-                    </div>
-                @else
-                    <div class="bg-white rounded-xl sm:rounded-2xl p-4 sm:p-8 shadow-sm border border-slate-200 space-y-5 sm:space-y-6">
-                        <div class="flex flex-col items-start gap-3 border-b border-slate-200 pb-4 sm:flex-row sm:items-center sm:justify-between">
-                            <div class="flex min-w-0 items-center gap-3">
-                                <img src="/assets/img/logo-espega.png" alt="Logo Sekolah" class="w-12 h-12 object-contain shrink-0">
-                                <div class="min-w-0">
-                                    <h3 class="break-words font-extrabold text-slate-900 text-sm">SMP NEGERI 3 NGAWEN</h3>
-                                    <p class="break-words text-xs text-slate-500 font-mono">NPSN: 20402027 • Kab. Gunungkidul</p>
-                                </div>
-                            </div>
-                            <span class="max-w-full break-words px-2.5 py-1 rounded text-xs font-bold bg-blue-50 text-brand-700 border border-blue-200">
-                                Gunungkidul, D.I. Yogyakarta
-                            </span>
-                        </div>
-
-                        <!-- 3 Nilai Utama Sekolah -->
-                        <div class="space-y-3">
-                            <div class="p-3.5 rounded-xl bg-slate-50 border border-slate-200 flex items-start gap-3">
-                                <div class="w-9 h-9 rounded-lg bg-white border border-slate-200 text-brand-600 font-bold flex items-center justify-center shrink-0">
-                                    <i class="fa-solid fa-mosque text-sm"></i>
-                                </div>
-                                <div>
-                                    <h4 class="text-xs font-bold text-slate-900 uppercase">1. Religius</h4>
-                                    <p class="text-xs text-slate-600 mt-0.5">Berakhlak mulia, berbudi luhur, dan rajin beribadah dalam kehidupan sehari-hari.</p>
-                                </div>
-                            </div>
-
-                            <div class="p-3.5 rounded-xl bg-slate-50 border border-slate-200 flex items-start gap-3">
-                                <div class="w-9 h-9 rounded-lg bg-white border border-slate-200 text-amber-600 font-bold flex items-center justify-center shrink-0">
-                                    <i class="fa-solid fa-trophy text-sm"></i>
-                                </div>
-                                <div>
-                                    <h4 class="text-xs font-bold text-slate-900 uppercase">2. Berprestasi</h4>
-                                    <p class="text-xs text-slate-600 mt-0.5">Mandiri, bernalar kritis, kreatif, dan kompetitif dalam bidang akademik maupun non-akademik.</p>
-                                </div>
-                            </div>
-
-                            <div class="p-3.5 rounded-xl bg-slate-50 border border-slate-200 flex items-start gap-3">
-                                <div class="w-9 h-9 rounded-lg bg-white border border-slate-200 text-emerald-600 font-bold flex items-center justify-center shrink-0">
-                                    <i class="fa-solid fa-earth-asia text-sm"></i>
-                                </div>
-                                <div>
-                                    <h4 class="text-xs font-bold text-slate-900 uppercase">3. Berbudaya</h4>
-                                    <p class="text-xs text-slate-600 mt-0.5">Menjaga budaya lokal dalam kebhinekaan global serta menjunjung tinggi nilai gotong-royong.</p>
-                                </div>
-                            </div>
-                        </div>
-
-                        <div class="pt-2">
-                            <a href="{{ route('login') }}" class="w-full py-3 px-4 rounded-xl bg-brand-600 hover:bg-brand-700 text-white font-bold text-xs flex items-center justify-center gap-2 transition-colors whitespace-nowrap">
-                                <span class="whitespace-nowrap">Akses Portal Espega Sinau</span>
-                                <i class="fa-solid fa-arrow-right text-xs"></i>
-                            </a>
-                        </div>
-                    </div>
-                @endif
+            <!-- Fast Badges -->
+            <div class="hidden sm:flex pt-6 border-t border-white/20 flex-wrap items-center justify-center gap-6 text-xs font-semibold text-white">
+                <div class="flex items-center gap-2">
+                    <i class="fa-solid fa-certificate text-brand-200 text-base"></i>
+                    <span>Akreditasi B</span>
+                </div>
+                <div class="flex items-center gap-2">
+                    <i class="fa-solid fa-hand-holding-heart text-brand-200 text-base"></i>
+                    <span>Pendidikan Inklusi &amp; Gotong Royong</span>
+                </div>
+                <div class="flex items-center gap-2">
+                    <i class="fa-solid fa-shield-halved text-brand-200 text-base"></i>
+                    <span>CBT Berintegritas &amp; Mandiri</span>
+                </div>
             </div>
-
         </div>
     </div>
 </section>
+
+<script>
+    (function() {
+        const slides = document.querySelectorAll('#heroBgSlideshow .hero-bg-slide');
+        if (slides.length <= 1) return;
+        let current = 0;
+        setInterval(() => {
+            slides[current].classList.remove('opacity-100');
+            slides[current].classList.add('opacity-0');
+            current = (current + 1) % slides.length;
+            slides[current].classList.remove('opacity-0');
+            slides[current].classList.add('opacity-100');
+        }, 4500);
+    })();
+</script>
 
 <!-- Berita & Informasi Sekolah (FOKUS UTAMA) -->
 <section id="berita" class="py-10 sm:py-14 bg-white border-b border-slate-200">
@@ -396,9 +255,7 @@
                     <i class="fa-solid fa-newspaper"></i> Kabar &amp; Jurnal Utama Sekolah
                 </span>
                 <h2 class="text-2xl sm:text-3xl font-extrabold text-slate-900 tracking-tight mt-2">Warta Sekolah &amp; Buku Harian Guru</h2>
-                <p class="text-xs sm:text-sm text-slate-600 mt-1 max-w-2xl">
-                    Liputan kegiatan terkini, pengumuman resmi, prestasi peserta didik, dan catatan pembelajaran harian guru SMP Negeri 3 Ngawen.
-                </p>
+               
             </div>
             @if(isset($activeYear) && $activeYear)
             <div class="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl bg-slate-50 border border-slate-200 text-xs text-slate-700 font-bold shrink-0 self-start md:self-auto">
@@ -408,9 +265,20 @@
             @endif
         </div>
 
-        <!-- Filter Bar di Website (Tahun Ajaran & Bulan) -->
+        <!-- Filter Bar di Website (Accordion di Mobile, Terbuka di Desktop) -->
         <div class="bg-slate-50 rounded-xl sm:rounded-2xl p-3 sm:p-4 border border-slate-200">
-            <form method="GET" action="{{ route('landing') }}#berita" class="grid grid-cols-1 sm:grid-cols-5 gap-3">
+            <button type="button" onclick="toggleBeritaFilter()" class="sm:hidden w-full flex items-center justify-between py-1 px-1 text-xs font-extrabold text-slate-800">
+                <span class="flex items-center gap-2">
+                    <i class="fa-solid fa-sliders text-brand-600"></i>
+                    <span>Filter &amp; Pencarian Berita</span>
+                    @if(request()->hasAny(['academic_year_id', 'bulan', 'kategori', 'q']))
+                        <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-brand-100 text-brand-700">Aktif</span>
+                    @endif
+                </span>
+                <i id="beritaFilterChevron" class="fa-solid fa-chevron-down text-slate-400 transition-transform duration-200"></i>
+            </button>
+
+            <form id="beritaFilterForm" method="GET" action="{{ route('landing') }}#berita" class="hidden sm:grid grid-cols-1 sm:grid-cols-5 gap-3 mt-3 sm:mt-0 pt-3 sm:pt-0 border-t sm:border-t-0 border-slate-200">
                 <!-- Filter Tahun Ajaran -->
                 <div>
                     <label class="block text-[10px] font-bold text-slate-500 uppercase mb-1">Tahun Ajaran</label>
@@ -463,6 +331,17 @@
                 </div>
             </form>
         </div>
+
+        <script>
+            function toggleBeritaFilter() {
+                const form = document.getElementById('beritaFilterForm');
+                const icon = document.getElementById('beritaFilterChevron');
+                if (!form) return;
+                form.classList.toggle('hidden');
+                form.classList.toggle('grid');
+                if (icon) icon.classList.toggle('rotate-180');
+            }
+        </script>
 
         @if(isset($beritaList) && $beritaList->isNotEmpty())
             @php
@@ -550,7 +429,7 @@
                 <div class="flex items-center justify-between gap-3">
                     <span class="text-xs font-bold text-slate-600 flex items-center gap-1.5">
                         <i class="fa-solid fa-layer-group text-brand-600"></i>
-                        <span>Warta &amp; Catatan Lainnya (Geser untuk melihat)</span>
+                        <span>(Geser untuk melihat)</span>
                     </span>
                     <div class="flex items-center gap-2 shrink-0">
                         <button type="button" onclick="slideBerita(-1)" class="w-9 h-9 rounded-xl border border-slate-200 bg-white hover:bg-slate-100 text-slate-700 flex items-center justify-center transition shadow-sm" aria-label="Geser Berita Kiri">
@@ -913,13 +792,12 @@
                             <i class="fa-solid fa-network-wired text-base"></i>
                         </div>
                         <div class="min-w-0">
-                            <div class="font-bold text-slate-800 text-xs">Laboratorium Komputer CBT</div>
+                            <div class="font-bold text-slate-800 text-xs">Laboratorium Komputer</div>
                             <div class="text-[11px] text-slate-500">Fasilitas ujian online mandiri terpercaya.</div>
                         </div>
                     </div>
                 </div>
             </div>
-
         </div>
     </div>
 </section>
@@ -942,7 +820,7 @@
                     <div class="w-11 h-11 rounded-xl bg-white border border-slate-200 text-brand-600 flex items-center justify-center text-lg">
                         <i class="fa-solid fa-laptop-code"></i>
                     </div>
-                    <h3 class="text-base font-bold text-slate-900">Platform CBT Espega Sinau</h3>
+                    <h3 class="text-base font-bold text-slate-900">Platform Espega Sinau</h3>
                     <p class="text-xs text-slate-600 leading-relaxed">
                         Sistem asesmen digital terpadu dengan perlindungan anti-kecurangan, bank soal mandiri guru, token verifikasi, dan penilaian otomatis yang transparan.
                     </p>
@@ -1087,56 +965,18 @@
     </div>
 </section>
 
-<!-- Kontak & Alamat Sekolah -->
+<!-- Pusat Layanan Permohonan Informasi & Pelacakan Tiket -->
 <section id="kontak" class="py-10 sm:py-16 bg-white border-b border-slate-200">
-    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        <div class="grid lg:grid-cols-12 gap-8 lg:gap-10">
-            
-            <div class="lg:col-span-5 space-y-6">
-                <div>
-                    <span class="inline-block px-3 py-1 rounded-md bg-blue-50 text-brand-700 text-xs font-bold uppercase tracking-wider border border-blue-200">
-                        Pusat Layanan
-                    </span>
-                    <h2 class="text-2xl font-extrabold text-slate-900 tracking-tight mt-2">Hubungi SMPN 3 Ngawen</h2>
-                    <p class="text-slate-600 text-xs sm:text-sm mt-1">Kami siap melayani kebutuhan informasi wali murid, peserta didik, dan masyarakat luas.</p>
-                </div>
+    <div class="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 space-y-6 sm:space-y-8">
+        <div class="text-center space-y-2">
+            <span class="inline-block px-3 py-1 rounded-md bg-blue-50 text-brand-700 text-xs font-bold uppercase tracking-wider border border-blue-200">
+                Pusat Layanan
+            </span>
+            <h2 class="text-2xl sm:text-3xl font-extrabold text-slate-900 tracking-tight">Hubungi SMPN 3 Ngawen</h2>
+            <p class="text-slate-600 text-xs sm:text-sm max-w-xl mx-auto">Kami siap melayani kebutuhan informasi wali murid, peserta didik, dan masyarakat luas.</p>
+        </div>
 
-                <div class="space-y-3">
-                    <div class="flex min-w-0 items-start gap-3 p-3.5 sm:gap-3.5 sm:p-4 rounded-xl bg-slate-50 border border-slate-200">
-                        <div class="w-9 h-9 rounded-lg bg-white border border-slate-200 text-brand-600 flex items-center justify-center shrink-0">
-                            <i class="fa-solid fa-map-location-dot text-sm"></i>
-                        </div>
-                        <div class="min-w-0">
-                            <div class="text-[11px] font-bold text-slate-500 uppercase">Alamat Satuan Pendidikan</div>
-                            <div class="text-xs font-bold text-slate-900 mt-0.5">Jl. Raya Ngawen, Kec. Ngawen, Kabupaten Gunungkidul, Daerah Istimewa Yogyakarta</div>
-                        </div>
-                    </div>
-
-                    <div class="flex min-w-0 items-start gap-3 p-3.5 sm:gap-3.5 sm:p-4 rounded-xl bg-slate-50 border border-slate-200">
-                        <div class="w-9 h-9 rounded-lg bg-white border border-slate-200 text-brand-600 flex items-center justify-center shrink-0">
-                            <i class="fa-solid fa-envelope text-sm"></i>
-                        </div>
-                        <div class="min-w-0">
-                            <div class="text-[11px] font-bold text-slate-500 uppercase">Email Resmi</div>
-                            <div class="break-all text-xs font-bold text-slate-900 mt-0.5">smpnegeri3ngawen@gmail.com</div>
-                        </div>
-                    </div>
-
-                    <div class="flex min-w-0 items-start gap-3 p-3.5 sm:gap-3.5 sm:p-4 rounded-xl bg-slate-50 border border-slate-200">
-                        <div class="w-9 h-9 rounded-lg bg-white border border-slate-200 text-brand-600 flex items-center justify-center shrink-0">
-                            <i class="fa-solid fa-phone text-sm"></i>
-                        </div>
-                        <div class="min-w-0">
-                            <div class="text-[11px] font-bold text-slate-500 uppercase">Jam Pelayanan Kantor</div>
-                            <div class="text-xs font-bold text-slate-900 mt-0.5">Senin - Jumat : 07.00 - 15.30 WIB</div>
-                        </div>
-                    </div>
-                </div>
-            </div>
-
-            <!-- Pusat Layanan Permohonan Informasi & Pelacakan Tiket -->
-            <div class="lg:col-span-7">
-                <div class="bg-white rounded-xl sm:rounded-2xl p-4 sm:p-8 border border-slate-200 shadow-sm space-y-5">
+        <div class="bg-white rounded-xl sm:rounded-2xl p-4 sm:p-8 border border-slate-200 shadow-sm space-y-5">
                     
                     <!-- Tab Switcher -->
                     <div class="flex flex-col gap-1.5 p-1.5 rounded-xl bg-slate-100 border border-slate-200/80 sm:flex-row">
@@ -1251,9 +1091,6 @@
                         </div>
 
                     </div>
-
-                </div>
-            </div>
 
         </div>
     </div>
@@ -1455,8 +1292,8 @@
 <!-- Footer -->
 <footer class="bg-slate-900 text-slate-400 py-8 sm:py-12 text-xs border-t border-slate-800">
     <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        <div class="grid grid-cols-1 md:grid-cols-4 gap-8 mb-8">
-            <div class="md:col-span-2 space-y-3">
+        <div class="grid grid-cols-1 md:grid-cols-12 gap-8 mb-8">
+            <div class="md:col-span-5 space-y-3">
                 <div class="flex items-center gap-3 text-white font-bold text-base">
                     <img src="/assets/img/logo-espega.png" alt="Logo SMPN 3 Ngawen" class="w-8 h-8 object-contain shrink-0">
                     <span>SMP NEGERI 3 NGAWEN</span>
@@ -1464,12 +1301,23 @@
                 <p class="text-xs text-slate-400 leading-relaxed max-w-sm">
                     Mewujudkan sumber daya manusia yang religius, berprestasi, dan berbudaya dalam suasana pembelajaran yang ramah anak, inklusif, dan adaptif.
                 </p>
-                <div class="text-[11px] text-slate-500">
-                    &copy; {{ date('Y') }} SMP Negeri 3 Ngawen. Platform Espega Sinau. All rights reserved.
+                <div class="space-y-2 pt-2 text-xs text-slate-300">
+                    <div class="flex items-start gap-2.5">
+                        <i class="fa-solid fa-map-location-dot text-brand-400 mt-0.5 shrink-0"></i>
+                        <span>Jl. Raya Ngawen, Kec. Ngawen, Kabupaten Gunungkidul, Daerah Istimewa Yogyakarta</span>
+                    </div>
+                    <div class="flex items-center gap-2.5">
+                        <i class="fa-solid fa-envelope text-brand-400 shrink-0"></i>
+                        <span class="break-all">smpnegeri3ngawen@gmail.com</span>
+                    </div>
+                    <div class="flex items-center gap-2.5">
+                        <i class="fa-regular fa-clock text-brand-400 shrink-0"></i>
+                        <span>Jam Pelayanan: Senin - Jumat, 07.00 - 15.30 WIB</span>
+                    </div>
                 </div>
             </div>
 
-            <div>
+            <div class="md:col-span-4">
                 <h4 class="text-white font-bold text-xs uppercase tracking-wider mb-3">Tautan Cepat</h4>
                 <ul class="space-y-2 text-xs">
                     <li><a href="#visi-misi" class="hover:text-white transition-colors">Visi & Misi Sekolah</a></li>
@@ -1482,7 +1330,7 @@
                 </ul>
             </div>
 
-            <div>
+            <div class="md:col-span-3">
                 <h4 class="text-white font-bold text-xs uppercase tracking-wider mb-3">Kanal Informasi</h4>
                 <p class="text-xs text-slate-400 mb-3">Ikuti perkembangan dan dokumentasi kegiatan pembelajaran kami.</p>
                 <div class="flex items-center gap-2.5">
@@ -1497,6 +1345,10 @@
                     </span>
                 </div>
             </div>
+        </div>
+
+        <div class="pt-6 border-t border-slate-800 text-center md:text-left text-[11px] text-slate-500">
+            &copy; {{ date('Y') }} SMP Negeri 3 Ngawen. Platform Espega Sinau. All rights reserved.
         </div>
     </div>
 </footer>

@@ -67,6 +67,21 @@ class LandingController extends Controller
             ->orderBy('tanggal', 'desc')
             ->orderBy('id', 'desc')
             ->first();
+
+        $heroPhotos = Berita::where('tampil_di_web', true)
+            ->whereNotNull('gambar')
+            ->where('gambar', '!=', '')
+            ->orderBy('tanggal', 'desc')
+            ->orderBy('id', 'desc')
+            ->limit(6)
+            ->pluck('gambar')
+            ->map(fn ($g) => asset($g))
+            ->values();
+
+        if ($heroPhotos->isEmpty()) {
+            $heroPhotos = collect([asset('assets/img/logo-espega.png')]);
+        }
+
         $academicYears = AcademicYear::orderBy('nama', 'desc')->get();
         $activeYear = AcademicYear::getActive();
 
@@ -97,6 +112,7 @@ class LandingController extends Controller
             'totalUjian',
             'beritaList',
             'headlineBerita',
+            'heroPhotos',
             'academicYears',
             'activeYear',
             'bulanList'

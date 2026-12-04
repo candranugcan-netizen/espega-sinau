@@ -17,5 +17,8 @@ class DatabaseSeeder extends Seeder
 
         $this->command->info('2. Migrasi Master Data & Modul Ujian (Subjects, Bank Soal, Exams)...');
         Artisan::call('espega:import-db', [], $this->command->getOutput());
+
+        $this->command->info('3. Seeding Akun Pengelola Perpustakaan Widya Mandala...');
+        $this->call(PerpustakaanSeeder::class);
     }
 }

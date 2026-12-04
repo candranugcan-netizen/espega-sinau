@@ -424,6 +424,101 @@ class AppServiceProvider extends ServiceProvider
                     $table->unique(['osis_election_id', 'user_id'], 'osis_votes_election_user_unique');
                 });
             }
+
+            // 11. Skema Tabel Perpustakaan Widya Mandala (Bibliografi, Anggota, Sirkulasi)
+            if (!\Illuminate\Support\Facades\Schema::hasTable('library_books')) {
+                \Illuminate\Support\Facades\Schema::create('library_books', function (\Illuminate\Database\Schema\Blueprint $table) {
+                    $table->id();
+                    $table->string('kode_buku', 50)->nullable()->index();
+                    $table->string('isbn', 40)->nullable();
+                    $table->string('judul', 255);
+                    $table->string('pengarang', 150)->nullable();
+                    $table->string('penerbit', 150)->nullable();
+                    $table->string('tahun_terbit', 10)->nullable();
+                    $table->string('kategori', 80)->default('Umum')->index();
+                    $table->string('rak', 80)->default('Rak Utama')->index();
+                    $table->unsignedInteger('stok')->default(1);
+                    $table->string('cover', 255)->nullable();
+                    $table->string('file_pdf', 255)->nullable();
+                    $table->longText('konten_online')->nullable();
+                    $table->text('deskripsi')->nullable();
+                    $table->unsignedInteger('dibaca')->default(0);
+                    $table->timestamps();
+                });
+            }
+
+            if (!\Illuminate\Support\Facades\Schema::hasTable('library_members')) {
+                \Illuminate\Support\Facades\Schema::create('library_members', function (\Illuminate\Database\Schema\Blueprint $table) {
+                    $table->id();
+                    $table->unsignedBigInteger('user_id')->unique();
+                    $table->string('nomor_anggota', 50)->unique();
+                    $table->string('tipe_anggota', 20)->default('siswa')->index(); // siswa | guru
+                    $table->string('status', 20)->default('aktif')->index(); // aktif | nonaktif
+                    $table->date('tanggal_daftar')->nullable();
+                    $table->timestamps();
+                });
+            }
+
+            if (!\Illuminate\Support\Facades\Schema::hasTable('library_loans')) {
+                \Illuminate\Support\Facades\Schema::create('library_loans', function (\Illuminate\Database\Schema\Blueprint $table) {
+                    $table->id();
+                    $table->string('kode_transaksi', 40)->unique();
+                    $table->unsignedBigInteger('library_book_id')->index();
+                    $table->unsignedBigInteger('library_member_id')->index();
+                    $table->unsignedBigInteger('user_id')->index();
+                    $table->date('tanggal_pinjam');
+                    $table->date('tanggal_jatuh_tempo');
+                    $table->date('tanggal_kembali')->nullable();
+                    $table->string('status', 20)->default('dipinjam')->index(); // dipinjam | dikembalikan
+                    $table->text('catatan')->nullable();
+                    $table->unsignedBigInteger('petugas_id')->nullable();
+                    $table->timestamps();
+                });
+            }
+
+            if (!\Illuminate\Support\Facades\Schema::hasTable('library_visits')) {
+                \Illuminate\Support\Facades\Schema::create('library_visits', function (\Illuminate\Database\Schema\Blueprint $table) {
+                    $table->id();
+                    $table->unsignedBigInteger('user_id')->nullable()->index();
+                    $table->string('nama_pengunjung', 150);
+                    $table->string('tipe_pengunjung', 30)->default('siswa')->index(); // siswa | guru | tamu
+                    $table->string('identitas', 80)->nullable(); // NIS / Kelas / NIP / Instansi
+                    $table->string('keperluan', 150)->default('Membaca di Tempat');
+                    $table->string('sumber', 20)->default('mandiri'); // mandiri | manual
+                    $table->timestamp('visited_at')->nullable()->index();
+                    $table->timestamps();
+                });
+            }
+
+            if (!\Illuminate\Support\Facades\Schema::hasTable('library_ebook_reads')) {
+                \Illuminate\Support\Facades\Schema::create('library_ebook_reads', function (\Illuminate\Database\Schema\Blueprint $table) {
+                    $table->id();
+                    $table->unsignedBigInteger('library_book_id')->index();
+                    $table->unsignedBigInteger('user_id')->nullable()->index();
+                    $table->string('nama_pembaca', 150);
+                    $table->string('tipe_pembaca', 20)->default('siswa')->index(); // siswa | guru | staff
+                    $table->string('identitas', 80)->nullable();
+                    $table->timestamp('read_at')->nullable()->index();
+                    $table->timestamps();
+                });
+            }
+
+            // Auto-seed Role & Akun Pengelola Perpustakaan Widya Mandala
+            if (\Illuminate\Support\Facades\Schema::hasTable('roles') && \Illuminate\Support\Facades\Schema::hasTable('users')) {
+                $perpusRole = \App\Models\Role::firstOrCreate(['nama_role' => 'perpustakaan']);
+                if (!\App\Models\User::where('username', 'widyamandala')->exists()) {
+                    \App\Models\User::create([
+                        'username' => 'widyamandala',
+                        'name' => 'Pengelola Perpustakaan Widya Mandala',
+                        'nama_lengkap' => 'Pengelola Perpustakaan Widya Mandala',
+                        'email' => 'widyamandala@smpn3ngawen.sch.id',
+                        'password' => 'espega2025',
+                        'token' => 'espega2025',
+                        'role_id' => $perpusRole->id,
+                        'status_blokir' => '0',
+                    ]);
+                }
+            }
         } catch (\Throwable $e) {
             // Abaikan jika database belum siap
         }

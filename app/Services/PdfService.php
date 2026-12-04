@@ -523,6 +523,153 @@ class PdfService
         ]);
     }
 
+    /**
+     * Export PDF Laporan Perpustakaan Widya Mandala (Pengunjung, Peminjam, Pembaca E-Book)
+     */
+    public static function exportLaporanPerpustakaan(
+        Collection $visits,
+        Collection $loans,
+        Collection $ebookReads,
+        string $periodeLabel,
+        string $jenis = 'semua'
+    ) {
+        self::loadFpdf();
+        if (! class_exists('FPDF')) {
+            abort(500, 'Library FPDF tidak ditemukan.');
+        }
+
+        $pdf = new \FPDF('P', 'mm', 'A4');
+        $pdf->SetMargins(14, 14, 14);
+        $pdf->SetAutoPageBreak(true, 16);
+        $pdf->AddPage();
+
+        // Kop Laporan
+        $pdf->SetFont('Arial', 'B', 13);
+        $pdf->Cell(0, 6, self::pdfText('PERPUSTAKAAN WIDYA MANDALA - SMP NEGERI 3 NGAWEN'), 0, 1, 'C');
+        $pdf->SetFont('Arial', '', 9);
+        $pdf->Cell(0, 5, self::pdfText('Laporan Rekapitulasi Pengunjung, Peminjam Buku, dan Pembaca E-Book'), 0, 1, 'C');
+        $pdf->Cell(0, 5, self::pdfText('Periode: '.$periodeLabel), 0, 1, 'C');
+        $pdf->Ln(3);
+        $pdf->SetDrawColor(12, 131, 206);
+        $pdf->SetLineWidth(0.5);
+        $pdf->Line(14, $pdf->GetY(), 196, $pdf->GetY());
+        $pdf->Ln(4);
+
+        // Ringkasan Jumlah
+        $pdf->SetDrawColor(203, 213, 225);
+        $pdf->SetLineWidth(0.2);
+        $pdf->SetFillColor(248, 250, 252);
+        $pdf->SetFont('Arial', 'B', 9);
+        $pdf->Cell(60, 7, self::pdfText('Total Pengunjung: '.$visits->count()), 1, 0, 'C', true);
+        $pdf->Cell(61, 7, self::pdfText('Total Peminjam Buku: '.$loans->count()), 1, 0, 'C', true);
+        $pdf->Cell(61, 7, self::pdfText('Total Pembaca E-Book: '.$ebookReads->count()), 1, 1, 'C', true);
+        $pdf->Ln(5);
+
+        // 1. Bagian Pengunjung / Buku Tamu
+        if ($jenis === 'semua' || $jenis === 'pengunjung') {
+            $pdf->SetFont('Arial', 'B', 10);
+            $pdf->Cell(0, 6, self::pdfText('A. REKAP PENGUNJUNG / BUKU TAMU ('.$visits->count().' Kunjungan)'), 0, 1);
+            $pdf->SetFillColor(241, 245, 249);
+            $pdf->SetFont('Arial', 'B', 8);
+            $pdf->Cell(10, 6, 'No', 1, 0, 'C', true);
+            $pdf->Cell(30, 6, 'Waktu', 1, 0, 'C', true);
+            $pdf->Cell(50, 6, 'Nama Pengunjung', 1, 0, 'L', true);
+            $pdf->Cell(20, 6, 'Kategori', 1, 0, 'C', true);
+            $pdf->Cell(32, 6, 'Identitas', 1, 0, 'L', true);
+            $pdf->Cell(40, 6, 'Keperluan', 1, 1, 'L', true);
+
+            $pdf->SetFont('Arial', '', 8);
+            if ($visits->isEmpty()) {
+                $pdf->Cell(182, 6, self::pdfText('Tidak ada data pengunjung pada periode ini.'), 1, 1, 'C');
+            } else {
+                foreach ($visits as $idx => $v) {
+                    $pdf->Cell(10, 6, (string) ($idx + 1), 1, 0, 'C');
+                    $pdf->Cell(30, 6, $v->visited_at ? $v->visited_at->format('d/m/y H:i') : '-', 1, 0, 'C');
+                    $pdf->Cell(50, 6, self::pdfText(Str::limit((string) $v->nama_pengunjung, 28)), 1, 0, 'L');
+                    $pdf->Cell(20, 6, ucfirst((string) $v->tipe_pengunjung), 1, 0, 'C');
+                    $pdf->Cell(32, 6, self::pdfText(Str::limit((string) ($v->identitas ?: '-'), 18)), 1, 0, 'L');
+                    $pdf->Cell(40, 6, self::pdfText(Str::limit((string) $v->keperluan, 22)), 1, 1, 'L');
+                }
+            }
+            $pdf->Ln(5);
+        }
+
+        // 2. Bagian Peminjam Buku (Sirkulasi)
+        if ($jenis === 'semua' || $jenis === 'peminjam') {
+            $pdf->SetFont('Arial', 'B', 10);
+            $pdf->Cell(0, 6, self::pdfText('B. REKAP PEMINJAM BUKU / SIRKULASI ('.$loans->count().' Transaksi)'), 0, 1);
+            $pdf->SetFillColor(241, 245, 249);
+            $pdf->SetFont('Arial', 'B', 8);
+            $pdf->Cell(10, 6, 'No', 1, 0, 'C', true);
+            $pdf->Cell(28, 6, 'Kode', 1, 0, 'L', true);
+            $pdf->Cell(45, 6, 'Nama Peminjam', 1, 0, 'L', true);
+            $pdf->Cell(55, 6, 'Judul Buku', 1, 0, 'L', true);
+            $pdf->Cell(22, 6, 'Tgl Pinjam', 1, 0, 'C', true);
+            $pdf->Cell(22, 6, 'Status', 1, 1, 'C', true);
+
+            $pdf->SetFont('Arial', '', 8);
+            if ($loans->isEmpty()) {
+                $pdf->Cell(182, 6, self::pdfText('Tidak ada data peminjam buku pada periode ini.'), 1, 1, 'C');
+            } else {
+                foreach ($loans as $idx => $l) {
+                    $statusText = $l->status === 'dikembalikan' ? 'Kembali' : ($l->is_overdue ? 'Terlambat' : 'Dipinjam');
+                    $pdf->Cell(10, 6, (string) ($idx + 1), 1, 0, 'C');
+                    $pdf->Cell(28, 6, self::pdfText(Str::limit((string) $l->kode_transaksi, 15)), 1, 0, 'L');
+                    $pdf->Cell(45, 6, self::pdfText(Str::limit((string) ($l->member?->user?->nama_lengkap ?? '-'), 24)), 1, 0, 'L');
+                    $pdf->Cell(55, 6, self::pdfText(Str::limit((string) ($l->book?->judul ?? '-'), 30)), 1, 0, 'L');
+                    $pdf->Cell(22, 6, $l->tanggal_pinjam ? $l->tanggal_pinjam->format('d/m/y') : '-', 1, 0, 'C');
+                    $pdf->Cell(22, 6, $statusText, 1, 1, 'C');
+                }
+            }
+            $pdf->Ln(5);
+        }
+
+        // 3. Bagian Pembaca E-Book Online
+        if ($jenis === 'semua' || $jenis === 'ebook') {
+            $pdf->SetFont('Arial', 'B', 10);
+            $pdf->Cell(0, 6, self::pdfText('C. REKAP PEMBACA E-BOOK ONLINE ('.$ebookReads->count().' Aktivitas Baca)'), 0, 1);
+            $pdf->SetFillColor(241, 245, 249);
+            $pdf->SetFont('Arial', 'B', 8);
+            $pdf->Cell(10, 6, 'No', 1, 0, 'C', true);
+            $pdf->Cell(30, 6, 'Waktu Baca', 1, 0, 'C', true);
+            $pdf->Cell(50, 6, 'Nama Pembaca', 1, 0, 'L', true);
+            $pdf->Cell(22, 6, 'Peran', 1, 0, 'C', true);
+            $pdf->Cell(70, 6, 'Judul E-Book', 1, 1, 'L', true);
+
+            $pdf->SetFont('Arial', '', 8);
+            if ($ebookReads->isEmpty()) {
+                $pdf->Cell(182, 6, self::pdfText('Tidak ada data pembaca e-book pada periode ini.'), 1, 1, 'C');
+            } else {
+                foreach ($ebookReads as $idx => $r) {
+                    $pdf->Cell(10, 6, (string) ($idx + 1), 1, 0, 'C');
+                    $pdf->Cell(30, 6, $r->read_at ? $r->read_at->format('d/m/y H:i') : '-', 1, 0, 'C');
+                    $pdf->Cell(50, 6, self::pdfText(Str::limit((string) $r->nama_pembaca, 28)), 1, 0, 'L');
+                    $pdf->Cell(22, 6, ucfirst((string) $r->tipe_pembaca), 1, 0, 'C');
+                    $pdf->Cell(70, 6, self::pdfText(Str::limit((string) ($r->book?->judul ?? '-'), 38)), 1, 1, 'L');
+                }
+            }
+        }
+
+        // Tanda Tangan Pustakawan
+        $pdf->Ln(10);
+        $pdf->SetFont('Arial', '', 9);
+        $pdf->Cell(120, 5, '', 0, 0);
+        $pdf->Cell(62, 5, self::pdfText('Ngawen, '.now()->format('d F Y')), 0, 1, 'C');
+        $pdf->Cell(120, 5, '', 0, 0);
+        $pdf->Cell(62, 5, 'Pengelola Perpustakaan Widya Mandala', 0, 1, 'C');
+        $pdf->Ln(16);
+        $pdf->Cell(120, 5, '', 0, 0);
+        $pdf->SetFont('Arial', 'B', 9);
+        $pdf->Cell(62, 5, '( ........................................ )', 0, 1, 'C');
+
+        $filename = 'Laporan_Perpustakaan_Widya_Mandala_'.date('Ymd_His').'.pdf';
+
+        return response($pdf->Output('S'), 200, [
+            'Content-Type' => 'application/pdf',
+            'Content-Disposition' => 'attachment; filename="'.$filename.'"',
+        ]);
+    }
+
     private static function pdfText(string $text): string
     {
         return iconv('UTF-8', 'windows-1252//TRANSLIT', $text) ?: $text;

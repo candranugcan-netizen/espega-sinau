@@ -183,6 +183,12 @@ class User extends Authenticatable
         return $this->role_id === 3 || ($this->role && strtolower($this->role->nama_role) === 'siswa');
     }
 
+    public function isPerpustakaan(): bool
+    {
+        return ($this->role && strtolower($this->role->nama_role) === 'perpustakaan')
+            || strtolower((string) $this->username) === 'widyamandala';
+    }
+
     public function isAlumni(): bool
     {
         return $this->isSiswa() && ($this->status_siswa === 'alumni' || $this->kelas === 'Alumni' || ! empty($this->tahun_lulus_id));

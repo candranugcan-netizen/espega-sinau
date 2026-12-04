@@ -6,6 +6,7 @@ use App\Models\BankSoal;
 use App\Models\Exam;
 use App\Models\ExamAnswer;
 use App\Models\ExamSession;
+use App\Models\LibraryBook;
 use App\Models\Question;
 use App\Models\Subject;
 use App\Models\User;
@@ -976,6 +977,100 @@ class ExcelService
         }
         $filename = 'Rekap_Nilai_' . Str::slug($namaMapel, '_') . '_' . date('Y-m-d') . '.csv';
         return self::downloadCsv($filename, $csvRows);
+    }
+
+    /**
+     * Template Import Koleksi Buku Perpustakaan Widya Mandala (.xlsx)
+     */
+    public static function templateBooks()
+    {
+        self::loadLibraries();
+
+        $data = [
+            ['<b>Kode Buku</b>', '<b>ISBN</b>', '<b>Judul Buku</b>', '<b>Pengarang</b>', '<b>Penerbit</b>', '<b>Tahun Terbit</b>', '<b>Kategori</b>', '<b>Lokasi Rak</b>', '<b>Stok</b>', '<b>Sinopsis / Deskripsi</b>'],
+            ['813.HIR.l', '978-979-3062-79-2', 'Laskar Pelangi', 'Andrea Hirata', 'Bentang Pustaka', '2005', 'Fiksi', 'Rak A - Fiksi & Sastra', '5', 'Novel inspiratif tentang perjuangan anak-anak Belitong dalam menempuh pendidikan.'],
+            ['510.KEM.m', '978-602-244-790-0', 'Matematika SMP/MTs Kelas VIII', 'Kemdikbudristek', 'Pusat Kurikulum dan Perbukuan', '2022', 'Pelajaran', 'Rak B - Buku Pelajaran', '20', 'Buku teks pelajaran Matematika Kurikulum Merdeka untuk kelas 8 SMP.'],
+            ['030.ENS.i', '978-602-000-111-1', 'Ensiklopedia Sains Nusantara', 'Tim Sains Indonesia', 'Erlangga', '2023', 'Referensi', 'Rak C - Referensi', '3', 'Kumpulan materi sains populer untuk referensi belajar siswa SMP.'],
+        ];
+
+        if (class_exists('Shuchkin\SimpleXLSXGen')) {
+            \Shuchkin\SimpleXLSXGen::fromArray($data)->downloadAs('Template_Import_Buku_Widya_Mandala.xlsx');
+            exit;
+        }
+
+        return self::downloadCsv('Template_Import_Buku_Widya_Mandala.csv', array_map(
+            fn ($row) => array_map(fn ($v) => strip_tags((string) $v), $row),
+            $data
+        ));
+    }
+
+    /**
+     * Import Koleksi Buku Perpustakaan dari Excel (.xlsx) atau CSV
+     */
+    public static function importBooks(UploadedFile $file): int
+    {
+        self::loadLibraries();
+        $filePath = $file->getRealPath();
+        $rows = [];
+
+        if (class_exists('Shuchkin\SimpleXLSX') && ($xlsx = \Shuchkin\SimpleXLSX::parse($filePath))) {
+            $rows = $xlsx->rows();
+        } elseif (($handle = fopen($filePath, 'r')) !== false) {
+            $firstLine = fgets($handle);
+            rewind($handle);
+            $delimiter = ($firstLine !== false && substr_count($firstLine, ';') > substr_count($firstLine, ',')) ? ';' : ',';
+            while (($row = fgetcsv($handle, 4000, $delimiter)) !== false) {
+                $rows[] = $row;
+            }
+            fclose($handle);
+        }
+
+        if (count($rows) <= 1) {
+            throw new \RuntimeException('File Excel/CSV kosong atau tidak memiliki baris data setelah header.');
+        }
+
+        $count = 0;
+        for ($i = 1; $i < count($rows); $i++) {
+            $row = $rows[$i];
+            $kodeBuku = trim((string) ($row[0] ?? ''));
+            $isbn = trim((string) ($row[1] ?? ''));
+            $judul = trim((string) ($row[2] ?? ''));
+            $pengarang = trim((string) ($row[3] ?? ''));
+            $penerbit = trim((string) ($row[4] ?? ''));
+            $tahunTerbit = trim((string) ($row[5] ?? ''));
+            $kategori = trim((string) ($row[6] ?? '')) ?: 'Umum';
+            $rak = trim((string) ($row[7] ?? '')) ?: 'Rak Utama';
+            $stokRaw = $row[8] ?? 1;
+            $stok = is_numeric($stokRaw) ? max(0, (int) $stokRaw) : 1;
+            $deskripsi = trim((string) ($row[9] ?? ''));
+
+            if ($judul === '') {
+                continue;
+            }
+
+            $payload = [
+                'kode_buku' => $kodeBuku !== '' ? $kodeBuku : null,
+                'isbn' => $isbn !== '' ? $isbn : null,
+                'judul' => $judul,
+                'pengarang' => $pengarang !== '' ? $pengarang : null,
+                'penerbit' => $penerbit !== '' ? $penerbit : null,
+                'tahun_terbit' => $tahunTerbit !== '' ? $tahunTerbit : null,
+                'kategori' => $kategori,
+                'rak' => $rak,
+                'stok' => $stok,
+                'deskripsi' => $deskripsi !== '' ? $deskripsi : null,
+            ];
+
+            if ($kodeBuku !== '') {
+                LibraryBook::updateOrCreate(['kode_buku' => $kodeBuku], $payload);
+            } else {
+                LibraryBook::create($payload);
+            }
+
+            $count++;
+        }
+
+        return $count;
     }
 
     /**
