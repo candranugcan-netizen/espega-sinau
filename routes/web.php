@@ -79,10 +79,60 @@ Route::get('/login', [LoginController::class, 'showLoginForm'])->name('login');
 Route::post('/login', [LoginController::class, 'login']);
 Route::match(['get', 'post'], '/logout', [LoginController::class, 'logout'])->name('logout');
 
-// 3. Modul Administrator (SIAKAD & CBT Admin)
-Route::prefix('admin')->name('admin.')->middleware(['auth', 'role:admin'])->group(function () {
-    Route::get('/dashboard', [Admin\DashboardController::class, 'index'])->name('dashboard');
+// 3. Modul Administrator & Tata Usaha (SIAKAD & CBT Admin)
+Route::prefix('admin')->name('admin.')->middleware(['auth', 'role:admin,tata_usaha'])->group(function () {
+    // Dashboard Khusus Admin
+    Route::middleware('role:admin')->group(function () {
+        Route::get('/dashboard', [Admin\DashboardController::class, 'index'])->name('dashboard');
+    });
 
+    // Modul Tata Usaha (dan Admin): Alumni, Berita, Permohonan Informasi, Data Siswa, Administrasi Siswa, Data Guru
+    Route::middleware('role:admin,tata_usaha')->group(function () {
+        Route::get('/alumni', [Admin\AcademicYearController::class, 'alumni'])->name('alumni.index');
+
+        // Berita Harian & Buku Harian Sekolah
+        Route::get('/berita', [Admin\BeritaController::class, 'index'])->name('berita.index');
+        Route::post('/berita', [Admin\BeritaController::class, 'store'])->name('berita.store');
+        Route::put('/berita/{berita}', [Admin\BeritaController::class, 'update'])->name('berita.update');
+        Route::post('/berita/{berita}/toggle-web', [Admin\BeritaController::class, 'toggleWeb'])->name('berita.toggle_web');
+        Route::delete('/berita/{berita}', [Admin\BeritaController::class, 'destroy'])->name('berita.destroy');
+
+        // Layanan Permohonan Informasi & Pengaduan Publik
+        Route::get('/permohonan-informasi', [Admin\PermohonanInformasiController::class, 'index'])->name('permohonan.index');
+        Route::put('/permohonan-informasi/{permohonan}', [Admin\PermohonanInformasiController::class, 'update'])->name('permohonan.update');
+        Route::delete('/permohonan-informasi/{permohonan}', [Admin\PermohonanInformasiController::class, 'destroy'])->name('permohonan.destroy');
+
+        // Manajemen Siswa (Import, Export, Cetak Kartu, Bulk Action)
+        Route::get('/users/siswa', [Admin\UserController::class, 'siswa'])->name('users.siswa');
+        Route::post('/users/siswa', [Admin\UserController::class, 'storeSiswa'])->name('users.store_siswa');
+        Route::put('/users/siswa/{user}', [Admin\UserController::class, 'updateSiswa'])->name('users.update_siswa');
+        Route::post('/users/siswa/import', [Admin\UserController::class, 'importSiswa'])->name('users.siswa.import');
+        Route::get('/users/siswa/export', [Admin\UserController::class, 'exportSiswa'])->name('users.siswa.export');
+        Route::get('/users/siswa/template', [Admin\UserController::class, 'templateSiswa'])->name('users.siswa.template');
+        Route::get('/users/siswa/cetak-kartu', [Admin\UserController::class, 'cetakKartu'])->name('users.siswa.cetak_kartu');
+        Route::post('/users/siswa/bulk-action', [Admin\UserController::class, 'bulkAction'])->name('users.siswa.bulk_action');
+
+        // Administrasi lengkap dan arsip dokumen siswa
+        Route::get('/student-administration', [Admin\StudentAdministrationController::class, 'index'])->name('student_administration.index');
+        Route::get('/student-administration/{student}', [Admin\StudentAdministrationController::class, 'show'])->name('student_administration.show');
+        Route::put('/student-administration/{student}', [Admin\StudentAdministrationController::class, 'update'])->name('student_administration.update');
+        Route::post('/student-administration/{student}/documents', [Admin\StudentAdministrationController::class, 'storeDocument'])->name('student_administration.documents.store');
+        Route::get('/student-administration/{student}/documents/{document}', [Admin\StudentAdministrationController::class, 'downloadDocument'])->name('student_administration.documents.download');
+        Route::delete('/student-administration/{student}/documents/{document}', [Admin\StudentAdministrationController::class, 'destroyDocument'])->name('student_administration.documents.destroy');
+        Route::post('/student-administration/document-types', [Admin\StudentAdministrationController::class, 'storeDocumentType'])->name('student_administration.document_types.store');
+
+        // Manajemen Guru & Staf (Kepala Sekolah / Tata Usaha)
+        Route::get('/users/guru', [Admin\UserController::class, 'guru'])->name('users.guru');
+        Route::post('/users/guru', [Admin\UserController::class, 'storeGuru'])->name('users.store_guru');
+        Route::put('/users/guru/{user}', [Admin\UserController::class, 'updateGuru'])->name('users.update_guru');
+        Route::delete('/users/guru/{user}', [Admin\UserController::class, 'destroyGuru'])->name('users.destroy_guru');
+        Route::post('/users/{user}/reset-token', [Admin\UserController::class, 'resetToken'])->name('users.reset_token');
+        Route::post('/users/{user}/toggle-blokir', [Admin\UserController::class, 'toggleBlokir'])->name('users.toggle_blokir');
+        Route::delete('/users/{user}', [Admin\UserController::class, 'destroy'])->name('users.destroy');
+    });
+
+    // Modul Khusus Admin
+    Route::middleware('role:admin')->group(function () {
     // Manajemen Tahun Ajaran & SIAKAD Sekolah
     Route::get('/academic-years', [Admin\AcademicYearController::class, 'index'])->name('academic_years.index');
     Route::post('/academic-years', [Admin\AcademicYearController::class, 'store'])->name('academic_years.store');
@@ -90,7 +140,6 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', 'role:admin'])->grou
     Route::delete('/academic-years/{academicYear}', [Admin\AcademicYearController::class, 'destroy'])->name('academic_years.destroy');
     Route::post('/academic-years/{academicYear}/set-active', [Admin\AcademicYearController::class, 'setActive'])->name('academic_years.set_active');
     Route::post('/academic-years/kenaikan-kelas', [Admin\AcademicYearController::class, 'kenaikanKelas'])->name('academic_years.kenaikan_kelas');
-    Route::get('/alumni', [Admin\AcademicYearController::class, 'alumni'])->name('alumni.index');
 
     // Manajemen Rombongan Belajar (Rombel / Kelas)
     Route::get('/rombels', [Admin\RombelController::class, 'index'])->name('rombels.index');
@@ -128,29 +177,12 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', 'role:admin'])->grou
     Route::delete('/bank-soal/{bank}', [Admin\BankSoalController::class, 'destroyBank'])->name('bank_soal.destroy');
     Route::post('/bank-soal/{bank}/acak-soal', [Admin\BankSoalController::class, 'acakSemuaSoal'])->name('bank_soal.acak_soal');
     Route::post('/bank-soal/{bank}/reset-urutan', [Admin\BankSoalController::class, 'resetUrutanSoal'])->name('bank_soal.reset_urutan');
+    Route::get('/bank-soal/{bank}/export-excel', [Admin\BankSoalController::class, 'exportExcel'])->name('bank_soal.export_excel');
+    Route::get('/bank-soal/{bank}/export-pdf', [Admin\BankSoalController::class, 'exportPdf'])->name('bank_soal.export_pdf');
     Route::post('/bank-soal/questions', [Admin\BankSoalController::class, 'storeQuestion'])->name('bank_soal.questions.store');
     Route::post('/bank-soal/questions/bulk-action', [Admin\BankSoalController::class, 'bulkActionQuestions'])->name('bank_soal.questions.bulk_action');
     Route::put('/bank-soal/questions/{question}', [Admin\BankSoalController::class, 'updateQuestion'])->name('bank_soal.questions.update');
     Route::delete('/bank-soal/questions/{question}', [Admin\BankSoalController::class, 'destroyQuestion'])->name('bank_soal.questions.destroy');
-
-    // Manajemen Siswa (Import, Export, Cetak Kartu, Bulk Action)
-    Route::get('/users/siswa', [Admin\UserController::class, 'siswa'])->name('users.siswa');
-    Route::post('/users/siswa', [Admin\UserController::class, 'storeSiswa'])->name('users.store_siswa');
-    Route::put('/users/siswa/{user}', [Admin\UserController::class, 'updateSiswa'])->name('users.update_siswa');
-    Route::post('/users/siswa/import', [Admin\UserController::class, 'importSiswa'])->name('users.siswa.import');
-    Route::get('/users/siswa/export', [Admin\UserController::class, 'exportSiswa'])->name('users.siswa.export');
-    Route::get('/users/siswa/template', [Admin\UserController::class, 'templateSiswa'])->name('users.siswa.template');
-    Route::get('/users/siswa/cetak-kartu', [Admin\UserController::class, 'cetakKartu'])->name('users.siswa.cetak_kartu');
-    Route::post('/users/siswa/bulk-action', [Admin\UserController::class, 'bulkAction'])->name('users.siswa.bulk_action');
-
-    // Administrasi lengkap dan arsip dokumen siswa
-    Route::get('/student-administration', [Admin\StudentAdministrationController::class, 'index'])->name('student_administration.index');
-    Route::get('/student-administration/{student}', [Admin\StudentAdministrationController::class, 'show'])->name('student_administration.show');
-    Route::put('/student-administration/{student}', [Admin\StudentAdministrationController::class, 'update'])->name('student_administration.update');
-    Route::post('/student-administration/{student}/documents', [Admin\StudentAdministrationController::class, 'storeDocument'])->name('student_administration.documents.store');
-    Route::get('/student-administration/{student}/documents/{document}', [Admin\StudentAdministrationController::class, 'downloadDocument'])->name('student_administration.documents.download');
-    Route::delete('/student-administration/{student}/documents/{document}', [Admin\StudentAdministrationController::class, 'destroyDocument'])->name('student_administration.documents.destroy');
-    Route::post('/student-administration/document-types', [Admin\StudentAdministrationController::class, 'storeDocumentType'])->name('student_administration.document_types.store');
 
     // Absensi siswa harian
     Route::get('/attendance', [Admin\StudentAttendanceController::class, 'index'])->name('attendance.index');
@@ -159,30 +191,9 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', 'role:admin'])->grou
     Route::post('/attendance', [Admin\StudentAttendanceController::class, 'store'])->name('attendance.store');
     Route::get('/attendance/export/pdf', [Admin\StudentAttendanceController::class, 'exportPdf'])->name('attendance.export_pdf');
 
-    // Manajemen Guru
-    Route::get('/users/guru', [Admin\UserController::class, 'guru'])->name('users.guru');
-    Route::post('/users/guru', [Admin\UserController::class, 'storeGuru'])->name('users.store_guru');
-    Route::put('/users/guru/{user}', [Admin\UserController::class, 'updateGuru'])->name('users.update_guru');
-    Route::delete('/users/guru/{user}', [Admin\UserController::class, 'destroyGuru'])->name('users.destroy_guru');
-    Route::post('/users/{user}/reset-token', [Admin\UserController::class, 'resetToken'])->name('users.reset_token');
-    Route::post('/users/{user}/toggle-blokir', [Admin\UserController::class, 'toggleBlokir'])->name('users.toggle_blokir');
-    Route::delete('/users/{user}', [Admin\UserController::class, 'destroy'])->name('users.destroy');
-
     // Laporan & Nilai (Export Excel Lengkap)
     Route::get('/reports', [Admin\ReportController::class, 'index'])->name('reports.index');
     Route::get('/reports/export-excel', [Admin\ReportController::class, 'exportExcel'])->name('reports.export_excel');
-
-    // Berita Harian & Buku Harian Sekolah
-    Route::get('/berita', [Admin\BeritaController::class, 'index'])->name('berita.index');
-    Route::post('/berita', [Admin\BeritaController::class, 'store'])->name('berita.store');
-    Route::put('/berita/{berita}', [Admin\BeritaController::class, 'update'])->name('berita.update');
-    Route::post('/berita/{berita}/toggle-web', [Admin\BeritaController::class, 'toggleWeb'])->name('berita.toggle_web');
-    Route::delete('/berita/{berita}', [Admin\BeritaController::class, 'destroy'])->name('berita.destroy');
-
-    // Layanan Permohonan Informasi & Pengaduan Publik
-    Route::get('/permohonan-informasi', [Admin\PermohonanInformasiController::class, 'index'])->name('permohonan.index');
-    Route::put('/permohonan-informasi/{permohonan}', [Admin\PermohonanInformasiController::class, 'update'])->name('permohonan.update');
-    Route::delete('/permohonan-informasi/{permohonan}', [Admin\PermohonanInformasiController::class, 'destroy'])->name('permohonan.destroy');
 
     // Manajemen Pemilihan OSIS (Pilketos)
     Route::get('/osis', [Admin\OsisController::class, 'index'])->name('osis.index');
@@ -194,6 +205,22 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', 'role:admin'])->grou
     Route::post('/osis/candidates', [Admin\OsisController::class, 'storeCandidate'])->name('osis.candidates.store');
     Route::put('/osis/candidates/{candidate}', [Admin\OsisController::class, 'updateCandidate'])->name('osis.candidates.update');
     Route::delete('/osis/candidates/{candidate}', [Admin\OsisController::class, 'destroyCandidate'])->name('osis.candidates.destroy');
+
+    // Backup & Restore Sistem
+    Route::get('/backup', [Admin\BackupController::class, 'index'])->name('backup.index');
+    Route::post('/backup/create', [Admin\BackupController::class, 'create'])->name('backup.create');
+    Route::get('/backup/progress/{token}', [Admin\BackupController::class, 'progress'])->name('backup.progress');
+    Route::get('/backup/file/{token}', [Admin\BackupController::class, 'downloadFile'])->name('backup.download_file');
+    Route::post('/backup/download', [Admin\BackupController::class, 'download'])->name('backup.download');
+    Route::post('/backup/restore', [Admin\BackupController::class, 'restore'])->name('backup.restore');
+    Route::post('/backup/restore-chunk', [Admin\BackupController::class, 'restoreChunk'])->name('backup.restore_chunk');
+    Route::post('/backup/restore-execute', [Admin\BackupController::class, 'restoreExecute'])->name('backup.restore_execute');
+    });
+});
+
+// 3A. Modul Kepala Sekolah (Dashboard Eksekutif)
+Route::prefix('kepala-sekolah')->name('kepsek.')->middleware(['auth', 'role:kepala_sekolah'])->group(function () {
+    Route::get('/dashboard', [Admin\DashboardController::class, 'kepalaSekolah'])->name('dashboard');
 });
 
 // 3B. Modul Khusus Pengelola Perpustakaan Widya Mandala (Terpisah dari Admin)

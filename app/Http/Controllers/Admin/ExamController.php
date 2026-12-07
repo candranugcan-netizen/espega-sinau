@@ -9,6 +9,7 @@ use App\Models\Exam;
 use App\Models\Subject;
 use App\Models\User;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 
 class ExamController extends Controller
@@ -19,9 +20,11 @@ class ExamController extends Controller
 
         if ($request->filled('q')) {
             $q = $request->input('q');
-            $query->where('nama_ujian', 'LIKE', "%$q%")
-                  ->orWhere('target_kelas', 'LIKE', "%$q%")
-                  ->orWhere('token_ujian', 'LIKE', "%$q%");
+            $query->where(function ($sub) use ($q) {
+                $sub->where('nama_ujian', 'LIKE', "%$q%")
+                    ->orWhere('target_kelas', 'LIKE', "%$q%")
+                    ->orWhere('token_ujian', 'LIKE', "%$q%");
+            });
         }
 
         if ($request->filled('subject_id')) {
@@ -36,7 +39,31 @@ class ExamController extends Controller
             $query->where('academic_year_id', $request->input('academic_year_id'));
         }
 
-        $exams = $query->orderBy('waktu_mulai', 'desc')->paginate(15)->withQueryString();
+        $now = now()->format('Y-m-d H:i:s');
+        $driver = DB::getDriverName();
+        $computedEndSql = $driver === 'sqlite'
+            ? "CASE WHEN waktu_selesai IS NOT NULL AND waktu_selesai > '2000-01-01' THEN waktu_selesai ELSE datetime(waktu_mulai, '+' || COALESCE(durasi, 90) || ' minutes') END"
+            : "CASE WHEN waktu_selesai IS NOT NULL AND waktu_selesai > '2000-01-01' THEN waktu_selesai ELSE DATE_ADD(waktu_mulai, INTERVAL COALESCE(durasi, 90) MINUTE) END";
+
+        if ($request->filled('status')) {
+            $status = $request->input('status');
+
+            if ($status === 'akan_datang') {
+                $query->where('waktu_mulai', '>', $now);
+            } elseif ($status === 'sedang_berlangsung') {
+                $query->where('waktu_mulai', '<=', $now)
+                    ->whereRaw("({$computedEndSql}) > ?", [$now]);
+            } elseif ($status === 'sudah_selesai') {
+                $query->where('waktu_mulai', '<=', $now)
+                    ->whereRaw("({$computedEndSql}) <= ?", [$now]);
+            }
+        }
+
+        $exams = $query
+            ->orderByRaw("CASE WHEN waktu_mulai <= ? AND ({$computedEndSql}) > ? THEN 1 WHEN waktu_mulai > ? THEN 2 ELSE 3 END ASC", [$now, $now, $now])
+            ->orderBy('waktu_mulai', 'desc')
+            ->paginate(15)
+            ->withQueryString();
         $subjects = Subject::orderBy('nama_mapel')->get();
         $academicYears = AcademicYear::orderBy('nama', 'desc')->get();
         $activeYear = AcademicYear::getActive();

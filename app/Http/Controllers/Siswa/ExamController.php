@@ -231,17 +231,25 @@ class ExamController extends Controller
             ->where('user_id', $siswa->id)
             ->firstOrFail();
 
+        $sisaWaktu = $session->sisa_waktu;
+        if ($request->has('sisa_waktu')) {
+            $maxDurationSeconds = ($exam->durasi ?: 90) * 60;
+            $reported = max(0, min($maxDurationSeconds, (int) $request->input('sisa_waktu')));
+            $sisaWaktu = $reported;
+            $session->update(['sisa_waktu' => $sisaWaktu]);
+        }
+
         // Validasi aturan: ujian hanya bisa disubmit ketika sisa waktu kurang dari 15 menit (900 detik)
         $minSubmitSeconds = 15 * 60;
-        if ($session->sisa_waktu !== null && (int)$session->sisa_waktu > $minSubmitSeconds) {
-            $menitTersisa = ceil((int)$session->sisa_waktu / 60);
+        if ($sisaWaktu !== null && (int)$sisaWaktu > $minSubmitSeconds) {
+            $menitTersisa = ceil((int)$sisaWaktu / 60);
             return response()->json([
                 'status' => 'error',
                 'message' => "Ujian belum dapat diselesaikan. Pengumpulan jawaban baru diperbolehkan ketika sisa waktu ujian kurang dari 15 menit (Sisa waktu Anda saat ini: {$menitTersisa} menit).",
             ], 422);
         }
 
-        $session->finalize();
+        $session->finalize($sisaWaktu !== null ? (int)$sisaWaktu : null);
 
         // Pastikan akun siswa tetap aktif (tidak terblokir) setelah ujian selesai dikumpulkan
         if ($siswa && $siswa->status_blokir === '1') {

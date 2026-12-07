@@ -23,29 +23,24 @@
             </p>
         </div>
 
-        <!-- Submission Status Box (Clean Solid Slate) -->
-        <div class="bg-slate-900 text-white rounded-3xl p-6 border border-slate-800 text-left space-y-3 shadow-sm">
-            <div class="flex items-center justify-between border-b border-slate-800 pb-3">
-                <span class="text-xs font-semibold text-slate-400 uppercase tracking-wider">Status Pengumpulan</span>
-                <span class="inline-flex items-center gap-1 text-xs font-bold text-emerald-400">
-                    <i class="fa-solid fa-cloud-arrow-up"></i>
-                    Tersimpan di Server
+        <!-- Submission Status Box -->
+        <div class="bg-slate-50 rounded-2xl p-4 border border-slate-200 text-left space-y-2.5 text-xs">
+            <div class="flex items-center justify-between gap-2">
+                <span class="text-slate-500 font-medium">Peserta</span>
+                <span class="font-bold text-slate-800 truncate" title="{{ $siswa->nama_lengkap }}">{{ $siswa->nama_lengkap }}</span>
+            </div>
+            <div class="flex items-center justify-between gap-2">
+                <span class="text-slate-500 font-medium">Waktu Selesai</span>
+                <span class="font-semibold text-slate-700 font-mono">
+                    {{ $session->selesai_ujian ? $session->selesai_ujian->translatedFormat('d M Y, H:i') : now()->translatedFormat('d M Y, H:i') }} WIB
                 </span>
             </div>
-            
-            <div class="grid grid-cols-2 gap-4 text-xs pt-1">
-                <div>
-                    <span class="text-slate-400 block text-[11px]">Waktu Selesai:</span>
-                    <span class="font-bold text-slate-200 font-mono">
-                        {{ $session->selesai_ujian ? $session->selesai_ujian->translatedFormat('d M Y, H:i') : now()->translatedFormat('d M Y, H:i') }} WIB
-                    </span>
-                </div>
-                <div>
-                    <span class="text-slate-400 block text-[11px]">Nama Peserta:</span>
-                    <span class="font-bold text-slate-200 truncate block" title="{{ $siswa->nama_lengkap }}">
-                        {{ $siswa->nama_lengkap }}
-                    </span>
-                </div>
+            <div class="flex items-center justify-between gap-2 pt-2 border-t border-slate-200/80">
+                <span class="text-slate-500 font-medium">Status</span>
+                <span class="inline-flex items-center gap-1.5 font-bold text-emerald-700">
+                    <i class="fa-solid fa-circle-check"></i>
+                    Tersimpan di Server
+                </span>
             </div>
         </div>
 
@@ -66,10 +61,10 @@
             <div class="w-8 h-8 rounded-xl bg-white border border-blue-200 text-brand-600 flex items-center justify-center shrink-0 mt-0.5">
                 <i class="fa-solid fa-circle-info text-sm"></i>
             </div>
-            <div class="space-y-1 text-xs">
-                <div class="font-bold text-slate-900">Pengumuman Hasil Evaluasi Belajar</div>
+            <div class="space-y-0.5 text-xs">
+                <div class="font-bold text-slate-900">Pengumuman Hasil Evaluasi</div>
                 <p class="text-slate-600 leading-relaxed text-[11px]">
-                    Sesuai kebijakan akademik SMP Negeri 3 Ngawen, nilai hasil ujian tidak ditampilkan langsung di layar demi ketertiban pelaksanaan asesmen. Rekapitulasi nilai akan diolah oleh bapak/ibu guru pengampu mata pelajaran dan diumumkan secara resmi melalui sekolah.
+                    Nilai tidak ditampilkan langsung di layar dan akan diumumkan resmi oleh guru pengampu.
                 </p>
             </div>
         </div>

@@ -183,9 +183,9 @@
         @foreach($heroPhotos ?? [asset('assets/img/logo-espega.png')] as $idx => $photoUrl)
             <img src="{{ $photoUrl }}"
                  alt="Suasana SMP Negeri 3 Ngawen"
-                 class="hero-bg-slide absolute inset-0 w-full h-full object-cover scale-110 blur-md brightness-105 transition-opacity duration-1000 {{ $idx === 0 ? 'opacity-100' : 'opacity-0' }}">
+                 class="hero-bg-slide absolute inset-0 w-full h-full object-cover scale-105 blur-[2px] brightness-105 transition-opacity duration-1000 {{ $idx === 0 ? 'opacity-100' : 'opacity-0' }}">
         @endforeach
-        <div class="absolute inset-0 bg-brand-700/75"></div>
+        <div class="absolute inset-0 bg-brand-700/60"></div>
     </div>
 
     <div class="relative z-10 max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 w-full">

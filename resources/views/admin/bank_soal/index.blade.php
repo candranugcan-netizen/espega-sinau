@@ -95,10 +95,10 @@
                                             <i class="fa-solid fa-shuffle mr-1"></i> Acak
                                         </button>
                                     </form>
-                                    <a href="{{ route('guru.questions.export_pdf', $b) }}" target="_blank" class="px-2 py-1 rounded-lg bg-slate-900 text-white font-bold text-[11px] hover:bg-slate-800" title="Cetak PDF Naskah Soal">
+                                    <a href="{{ route('admin.bank_soal.export_pdf', $b) }}" target="_blank" class="px-2 py-1 rounded-lg bg-slate-900 text-white font-bold text-[11px] hover:bg-slate-800" title="Cetak PDF Naskah Soal">
                                         <i class="fa-solid fa-file-pdf"></i>
                                     </a>
-                                    <a href="{{ route('guru.questions.export_excel', $b) }}" class="px-2 py-1 rounded-lg bg-emerald-600 text-white font-bold text-[11px] hover:bg-emerald-700" title="Export Excel">
+                                    <a href="{{ route('admin.bank_soal.export_excel', $b) }}" class="px-2 py-1 rounded-lg bg-emerald-600 text-white font-bold text-[11px] hover:bg-emerald-700" title="Export Excel">
                                         <i class="fa-solid fa-file-excel"></i>
                                     </a>
                                     <a href="{{ route('admin.bank_soal.index', ['tab' => 'soal', 'bank_id' => $b->id]) }}" class="px-2.5 py-1 rounded-lg border border-slate-200 text-slate-600 hover:bg-slate-100 font-bold text-[11px]" title="Lihat Butir Soal">
@@ -175,7 +175,15 @@
                     <div class="text-[11px] text-purple-700 font-medium">Kelola nomor urut seluruh butir soal dalam paket ini</div>
                 </div>
             </div>
-            <div class="flex items-center gap-2">
+            <div class="flex flex-wrap items-center gap-2">
+                <a href="{{ route('admin.bank_soal.export_pdf', $selectedBank) }}" target="_blank" class="px-3.5 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-bold text-xs shadow-sm transition flex items-center gap-1.5">
+                    <i class="fa-solid fa-file-pdf"></i>
+                    <span>Unduh PDF</span>
+                </a>
+                <a href="{{ route('admin.bank_soal.export_excel', $selectedBank) }}" class="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs shadow-sm transition flex items-center gap-1.5">
+                    <i class="fa-solid fa-file-excel"></i>
+                    <span>Unduh Excel</span>
+                </a>
                 <form action="{{ route('admin.bank_soal.acak_soal', $selectedBank) }}" method="POST" onsubmit="return confirm('Acak seluruh nomor urut butir soal pada paket {{ $selectedBank->nama_bank }}?');">
                     @csrf
                     <button type="submit" class="px-3.5 py-2 rounded-xl bg-purple-600 hover:bg-purple-700 text-white font-bold text-xs shadow-sm transition flex items-center gap-1.5">

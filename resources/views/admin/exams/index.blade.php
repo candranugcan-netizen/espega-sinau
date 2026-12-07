@@ -33,7 +33,7 @@
 
     <!-- Filter Bar -->
     <div class="bg-white rounded-2xl p-4 border border-slate-200 shadow-sm">
-        <form method="GET" action="{{ route('admin.exams.index') }}" class="grid grid-cols-1 sm:grid-cols-5 gap-3">
+        <form method="GET" action="{{ route('admin.exams.index') }}" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-3">
             <div>
                 <input type="text" name="q" value="{{ request('q') }}" placeholder="Cari nama ujian / token..." class="w-full px-3.5 py-2 rounded-xl border border-slate-200 text-xs focus:ring-2 focus:ring-brand-500 focus:outline-none">
             </div>
@@ -61,11 +61,19 @@
                     @endforeach
                 </select>
             </div>
+            <div>
+                <select name="status" onchange="this.form.submit()" class="w-full px-3.5 py-2 rounded-xl border border-slate-200 text-xs focus:ring-2 focus:ring-brand-500 focus:outline-none">
+                    <option value="">Semua Status Ujian</option>
+                    <option value="sedang_berlangsung" {{ request('status') === 'sedang_berlangsung' ? 'selected' : '' }}>Sedang Berlangsung</option>
+                    <option value="akan_datang" {{ request('status') === 'akan_datang' ? 'selected' : '' }}>Akan Datang</option>
+                    <option value="sudah_selesai" {{ request('status') === 'sudah_selesai' ? 'selected' : '' }}>Sudah Selesai</option>
+                </select>
+            </div>
             <div class="flex gap-2">
                 <button type="submit" class="px-4 py-2 rounded-xl bg-slate-900 text-white text-xs font-bold hover:bg-slate-800 transition-colors">
                     Filter
                 </button>
-                @if(request()->hasAny(['q', 'academic_year_id', 'subject_id', 'kelas']))
+                @if(request()->hasAny(['q', 'academic_year_id', 'subject_id', 'kelas', 'status']))
                 <a href="{{ route('admin.exams.index') }}" class="px-3 py-2 rounded-xl border border-slate-200 text-slate-500 hover:text-slate-800 text-xs font-bold transition-colors">
                     Reset
                 </a>
@@ -86,6 +94,7 @@
                         <th class="py-3.5 px-4 text-center">Kelas</th>
                         <th class="py-3.5 px-4">Waktu Mulai</th>
                         <th class="py-3.5 px-4 text-center">Durasi</th>
+                        <th class="py-3.5 px-4 text-center">Status</th>
                         <th class="py-3.5 px-4 text-center">Token Ujian</th>
                         <th class="py-3.5 px-4 text-center">Peserta</th>
                         <th class="py-3.5 px-4 text-right">Aksi</th>
@@ -130,8 +139,29 @@
                         </td>
                         <td class="py-3 px-4 text-center text-slate-700">{{ $exam->durasi }} Menit</td>
                         <td class="py-3 px-4 text-center">
+                            @if($exam->status === 'sedang_berlangsung')
+                                <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[10px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">
+                                    <span class="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse"></span>
+                                    Sedang Berlangsung
+                                </span>
+                            @elseif($exam->status === 'akan_datang')
+                                <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[10px] font-bold bg-amber-50 text-amber-700 border border-amber-200">
+                                    <i class="fa-solid fa-clock text-[9px]"></i>
+                                    Akan Datang
+                                </span>
+                            @else
+                                <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[10px] font-bold bg-slate-100 text-slate-600 border border-slate-200">
+                                    <i class="fa-solid fa-check text-[9px]"></i>
+                                    Sudah Selesai
+                                </span>
+                            @endif
+                        </td>
+                        <td class="py-3 px-4 text-center">
                             <div class="inline-flex items-center gap-1.5 bg-slate-100 px-2.5 py-1 rounded-lg border border-slate-200 font-mono font-bold text-brand-700">
                                 <span>{{ $exam->token_ujian }}</span>
+                                <button type="button" onclick="copyToken('{{ $exam->token_ujian }}', this)" title="Salin Token Ujian" class="text-slate-400 hover:text-emerald-600 transition-colors">
+                                    <i class="fa-regular fa-copy text-[11px]"></i>
+                                </button>
                                 <form action="{{ route('admin.exams.regenerate_token', $exam) }}" method="POST" class="inline">
                                     @csrf
                                     <button type="submit" title="Reset Token Ujian" class="text-slate-400 hover:text-brand-600">
@@ -162,7 +192,7 @@
                     </tr>
                     @empty
                     <tr>
-                        <td colspan="9" class="py-12 text-center text-slate-400">Tidak ada jadwal ujian yang sesuai.</td>
+                        <td colspan="10" class="py-12 text-center text-slate-400">Tidak ada jadwal ujian yang sesuai.</td>
                     </tr>
                     @endforelse
                 </tbody>
@@ -339,7 +369,7 @@
                 </div>
                 <div>
                     <label class="block font-bold text-slate-700 uppercase mb-1">Token Ujian</label>
-                    <input type="text" name="token_ujian" id="edit_token_ujian" maxlength="10" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 font-mono uppercase font-bold text-brand-700 text-xs focus:ring-2 focus:ring-brand-500 focus:outline-none">
+                    <input type="text" name="token_ujian" id="edit_token_ujian" maxlength="10" oninput="this.value = this.value.toUpperCase()" autocapitalize="characters" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 font-mono uppercase font-bold text-brand-700 text-xs focus:ring-2 focus:ring-brand-500 focus:outline-none">
                 </div>
             </div>
 
@@ -477,6 +507,52 @@
         document.getElementById('edit_waktu_selesai').value = formatDateTimeLocal(exam.waktu_selesai);
 
         openModal('editExamModal');
+    }
+
+    function copyToken(token, btn) {
+        if (!token) return;
+        const onCopied = () => {
+            if (btn) {
+                const icon = btn.querySelector('i');
+                if (icon) {
+                    icon.className = 'fa-solid fa-check text-[11px] text-emerald-600';
+                    setTimeout(() => {
+                        icon.className = 'fa-regular fa-copy text-[11px]';
+                    }, 1500);
+                }
+            }
+            if (typeof Swal !== 'undefined') {
+                Swal.fire({
+                    toast: true,
+                    position: 'top-end',
+                    icon: 'success',
+                    title: 'Token disalin: ' + token,
+                    showConfirmButton: false,
+                    timer: 1800
+                });
+            }
+        };
+
+        if (navigator.clipboard && window.isSecureContext) {
+            navigator.clipboard.writeText(token).then(onCopied).catch(() => fallbackCopy(token, onCopied));
+        } else {
+            fallbackCopy(token, onCopied);
+        }
+    }
+
+    function fallbackCopy(text, cb) {
+        const ta = document.createElement('textarea');
+        ta.value = text;
+        ta.style.position = 'fixed';
+        ta.style.opacity = '0';
+        document.body.appendChild(ta);
+        ta.select();
+        try {
+            document.execCommand('copy');
+            cb();
+        } finally {
+            ta.remove();
+        }
     }
 </script>
 @endsection

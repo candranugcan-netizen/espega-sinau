@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
 use App\Models\AcademicYear;
+use App\Models\ExamSession;
 use App\Models\Role;
 use App\Models\StudentClassHistory;
 use App\Models\User;
@@ -86,7 +87,16 @@ class UserController extends Controller
 
     public function guru(Request $request)
     {
-        $query = User::where('role_id', 2)->with(['subjects', 'rombelWali'])->withCount(['subjects', 'bankSoals']);
+        $staffRoles = $this->getStaffRoles();
+        $staffRoleIds = array_keys($staffRoles);
+
+        $query = User::whereIn('role_id', $staffRoleIds)
+            ->with(['role', 'subjects', 'rombelWali'])
+            ->withCount(['subjects', 'bankSoals']);
+
+        if ($request->filled('role_id') && in_array((int) $request->input('role_id'), $staffRoleIds, true)) {
+            $query->where('role_id', (int) $request->input('role_id'));
+        }
 
         if ($request->filled('q')) {
             $q = $request->input('q');
@@ -102,14 +112,15 @@ class UserController extends Controller
 
         $allSubjects = \App\Models\Subject::orderBy('nama_mapel')->get();
 
-        $totalGuru = User::where('role_id', 2)->count();
-        $totalPengampu = User::where('role_id', 2)->has('subjects')->count();
+        $totalGuru = User::whereIn('role_id', $staffRoleIds)->count();
+        $totalPengampu = User::whereIn('role_id', $staffRoleIds)->has('subjects')->count();
         $totalWaliKelas = \App\Models\Rombel::whereNotNull('wali_kelas_id')->distinct('wali_kelas_id')->count('wali_kelas_id');
-        $totalAktif = User::where('role_id', 2)->where('status_blokir', '0')->count();
+        $totalAktif = User::whereIn('role_id', $staffRoleIds)->where('status_blokir', '0')->count();
 
         return view('admin.users.guru', compact(
             'teachers',
             'allSubjects',
+            'staffRoles',
             'totalGuru',
             'totalPengampu',
             'totalWaliKelas',
@@ -119,9 +130,13 @@ class UserController extends Controller
 
     public function storeGuru(Request $request)
     {
+        $staffRoles = $this->getStaffRoles();
+        $staffRoleIds = array_keys($staffRoles);
+
         $request->validate([
             'nama_lengkap' => 'required|string|max:100',
             'username' => 'required|string|max:50|unique:users,username',
+            'role_id' => 'nullable|integer|in:'.implode(',', $staffRoleIds),
             'nip' => 'nullable|string|max:50',
             'email' => 'nullable|email|max:100|unique:users,email',
             'password' => 'nullable|string|min:4',
@@ -130,6 +145,10 @@ class UserController extends Controller
             'subject_ids' => 'nullable|array',
             'subject_ids.*' => 'exists:subjects,id',
         ]);
+
+        $targetRoleId = auth()->user()?->isAdmin() && $request->filled('role_id')
+            ? (int) $request->input('role_id')
+            : 2;
 
         $passwordInput = $request->filled('password') ? $request->input('password') : trim($request->input('username'));
         $token = strtoupper(Str::random(6));
@@ -141,29 +160,36 @@ class UserController extends Controller
             'email' => $request->input('email') ? trim($request->input('email')) : null,
             'password' => $passwordInput, // Otomatis di-hash oleh mutator User::setPasswordAttribute
             'token' => $token,
-            'role_id' => 2,
+            'role_id' => $targetRoleId,
             'status_blokir' => '0',
             'telepon' => $request->input('telepon'),
             'alamat' => $request->input('alamat'),
         ]);
 
-        // Hubungkan ke mata pelajaran yang dipilih jika ada
-        if ($request->filled('subject_ids')) {
+        // Hubungkan ke mata pelajaran hanya jika role adalah Guru (role_id = 2)
+        $guruRoleId = array_search('Guru', $staffRoles, true) ?: 2;
+        if ($targetRoleId === (int) $guruRoleId && $request->filled('subject_ids')) {
             \App\Models\Subject::whereIn('id', $request->input('subject_ids'))->update(['guru_id' => $guru->id]);
         }
 
-        return back()->with('success', "Akun guru {$guru->nama_lengkap} berhasil ditambahkan. Password tersimpan aman (ter-hash).");
+        $roleLabel = $staffRoles[$targetRoleId] ?? 'Guru';
+
+        return back()->with('success', "Akun {$roleLabel} ({$guru->nama_lengkap}) berhasil ditambahkan. Password tersimpan aman (ter-hash).");
     }
 
     public function updateGuru(Request $request, User $user)
     {
-        if ($user->role_id !== 2) {
-            abort(403, 'Pengguna bukan berstatus guru.');
+        $staffRoles = $this->getStaffRoles();
+        $staffRoleIds = array_keys($staffRoles);
+
+        if (! in_array((int) $user->role_id, $staffRoleIds, true)) {
+            abort(403, 'Pengguna bukan berstatus guru atau staf sekolah.');
         }
 
         $request->validate([
             'nama_lengkap' => 'required|string|max:100',
             'username' => 'required|string|max:50|unique:users,username,' . $user->id,
+            'role_id' => 'nullable|integer|in:'.implode(',', $staffRoleIds),
             'nip' => 'nullable|string|max:50',
             'email' => 'nullable|email|max:100|unique:users,email,' . $user->id,
             'password' => 'nullable|string|min:4',
@@ -184,6 +210,10 @@ class UserController extends Controller
             'status_blokir' => $request->input('status_blokir'),
         ];
 
+        if (auth()->user()?->isAdmin() && $request->filled('role_id')) {
+            $updateData['role_id'] = (int) $request->input('role_id');
+        }
+
         // Jika password diisi, update password (otomatis di-hash oleh mutator User)
         if ($request->filled('password')) {
             $updateData['password'] = $request->input('password');
@@ -191,8 +221,11 @@ class UserController extends Controller
 
         $user->update($updateData);
 
-        // Update relasi mata pelajaran
-        if ($request->has('subject_ids')) {
+        // Update relasi mata pelajaran (hanya berlaku untuk Guru; jika role Kepala Sekolah / TU, lepaskan mapel)
+        $guruRoleId = array_search('Guru', $staffRoles, true) ?: 2;
+        if ((int) $user->role_id !== (int) $guruRoleId) {
+            \App\Models\Subject::where('guru_id', $user->id)->update(['guru_id' => null]);
+        } elseif ($request->has('subject_ids')) {
             $newSubjectIds = $request->input('subject_ids', []);
             // Lepas mapel yang sebelumnya diampu oleh guru ini tapi tidak dipilih lagi
             \App\Models\Subject::where('guru_id', $user->id)
@@ -210,8 +243,10 @@ class UserController extends Controller
 
     public function destroyGuru(User $user)
     {
-        if ($user->role_id !== 2) {
-            abort(403, 'Pengguna bukan berstatus guru.');
+        $staffRoleIds = array_keys($this->getStaffRoles());
+
+        if (! in_array((int) $user->role_id, $staffRoleIds, true)) {
+            abort(403, 'Pengguna bukan berstatus guru atau staf sekolah.');
         }
 
         $nama = $user->nama_lengkap;
@@ -222,7 +257,23 @@ class UserController extends Controller
 
         $user->delete();
 
-        return back()->with('success', "Data guru {$nama} berhasil dihapus dari sistem.");
+        return back()->with('success', "Data pengguna {$nama} berhasil dihapus dari sistem.");
+    }
+
+    /**
+     * Pastikan role Guru, Kepala Sekolah, dan Tata Usaha tersedia di tabel roles.
+     */
+    private function getStaffRoles(): array
+    {
+        $guru = Role::firstOrCreate(['nama_role' => 'guru']);
+        $kepsek = Role::firstOrCreate(['nama_role' => 'kepala_sekolah']);
+        $tu = Role::firstOrCreate(['nama_role' => 'tata_usaha']);
+
+        return [
+            $guru->id => 'Guru',
+            $kepsek->id => 'Kepala Sekolah',
+            $tu->id => 'Tata Usaha',
+        ];
     }
 
     public function storeSiswa(Request $request)
@@ -371,10 +422,12 @@ class UserController extends Controller
 
             case 'blokir':
                 $count = User::whereIn('id', $ids)->where('role_id', 3)->update(['status_blokir' => '1']);
+                ExamSession::whereIn('user_id', $ids)->where('status_siswa', 'pengerjaan')->update(['status_siswa' => 'terblokir']);
                 return back()->with('success', "$count siswa berhasil diblokir akses ujiannya.");
 
             case 'buka_blokir':
                 $count = User::whereIn('id', $ids)->where('role_id', 3)->update(['status_blokir' => '0']);
+                ExamSession::whereIn('user_id', $ids)->where('status_siswa', 'terblokir')->update(['status_siswa' => 'pengerjaan']);
                 return back()->with('success', "$count siswa berhasil dibuka blokirnya.");
 
             case 'luluskan':
@@ -449,6 +502,16 @@ class UserController extends Controller
     {
         $newStatus = $user->status_blokir === '1' ? '0' : '1';
         $user->update(['status_blokir' => $newStatus]);
+
+        if ($newStatus === '0') {
+            ExamSession::where('user_id', $user->id)
+                ->where('status_siswa', 'terblokir')
+                ->update(['status_siswa' => 'pengerjaan']);
+        } else {
+            ExamSession::where('user_id', $user->id)
+                ->where('status_siswa', 'pengerjaan')
+                ->update(['status_siswa' => 'terblokir']);
+        }
 
         $statusText = $newStatus === '1' ? 'diblokir' : 'dibuka blokirnya';
         return back()->with('success', "Akun {$user->nama_lengkap} berhasil {$statusText}.");

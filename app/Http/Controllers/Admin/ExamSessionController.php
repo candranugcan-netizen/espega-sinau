@@ -31,7 +31,12 @@ class ExamSessionController extends Controller
             });
         }
 
-        $sessions = $query->orderBy('id', 'desc')->paginate(20)->withQueryString();
+        $sessions = $query
+            ->orderByRaw("CASE WHEN status_siswa = 'terblokir' THEN 0 ELSE 1 END ASC")
+            ->orderBy('jumlah_blokir', 'desc')
+            ->orderBy('id', 'desc')
+            ->paginate(20)
+            ->withQueryString();
         $exams = Exam::orderBy('id', 'desc')->take(30)->get();
 
         $stats = [

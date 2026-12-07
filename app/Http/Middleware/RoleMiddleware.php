@@ -28,9 +28,14 @@ class RoleMiddleware
             return redirect()->route('login')->with('error', 'Akun Anda sedang terblokir. Hubungi Admin/Proktor.');
         }
 
-        $userRole = strtolower($user->role ? $user->role->nama_role : ($user->isAdmin() ? 'admin' : ($user->isGuru() ? 'guru' : ($user->isPerpustakaan() ? 'perpustakaan' : 'siswa'))));
+        $rawRole = $user->role
+            ? $user->role->nama_role
+            : ($user->isAdmin() ? 'admin' : ($user->isGuru() ? 'guru' : ($user->isPerpustakaan() ? 'perpustakaan' : 'siswa')));
+        $userRole = str_replace(' ', '_', strtolower($rawRole));
 
-        if (!in_array($userRole, array_map('strtolower', $roles))) {
+        $allowedRoles = array_map(fn ($r) => str_replace(' ', '_', strtolower($r)), $roles);
+
+        if (!in_array($userRole, $allowedRoles, true)) {
             abort(403, 'Akses Ditolak: Anda tidak memiliki otoritas untuk membuka modul ini.');
         }
 

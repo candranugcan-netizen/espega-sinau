@@ -70,6 +70,23 @@ class Exam extends Model
     }
 
     /**
+     * Status pelaksanaan ujian: akan_datang | sedang_berlangsung | sudah_selesai
+     */
+    public function getStatusAttribute(): string
+    {
+        $now = now();
+        if ($this->waktu_mulai && $now->lessThan($this->waktu_mulai)) {
+            return 'akan_datang';
+        }
+
+        if ($now->greaterThanOrEqualTo($this->end_time)) {
+            return 'sudah_selesai';
+        }
+
+        return 'sedang_berlangsung';
+    }
+
+    /**
      * Memeriksa apakah ujian ini ditujukan untuk kelas tertentu
      */
     public function matchesClass(?string $kelas): bool

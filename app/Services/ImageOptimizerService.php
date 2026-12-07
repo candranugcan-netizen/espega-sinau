@@ -18,7 +18,7 @@ class ImageOptimizerService
      * @param string|null $prefix Awalan nama file (misal: 'berita_', 'img_soal_')
      * @return string Nama file yang tersimpan
      */
-    public static function uploadAndConvertToWebp($file, string $destinationFolder, int $maxDimension = 1600, int $quality = 82, ?string $prefix = null): string
+    public static function uploadAndConvertToWebp($file, string $destinationFolder, int $maxDimension = 1920, int $quality = 85, ?string $prefix = null): string
     {
         // Pastikan folder tujuan tersedia
         if (!File::isDirectory($destinationFolder)) {
@@ -54,6 +54,11 @@ class ImageOptimizerService
                     File::copy($file, $destinationFolder . '/' . $filename);
                 }
                 return $filename;
+            }
+
+            // Pastikan palette PNG/GIF dikonversi ke truecolor agar kualitas warna & transparansi terjaga
+            if (function_exists('imagepalettetotruecolor') && !imageistruecolor($srcImage)) {
+                imagepalettetotruecolor($srcImage);
             }
 
             // Atasi orientasi EXIF (foto dari kamera HP yang sering miring/terbalik)
@@ -142,6 +147,37 @@ class ImageOptimizerService
             }
             return $filename;
         }
+    }
+
+    /**
+     * Kompres gambar ke WebP dan simpan ke Laravel Storage disk (untuk dokumen privat seperti administrasi guru).
+     */
+    public static function convertAndStoreToDisk(UploadedFile $file, string $diskName, string $directory, string $baseName, int $maxDimension = 1920, int $quality = 85): array
+    {
+        $disk = \Illuminate\Support\Facades\Storage::disk($diskName);
+        $tempDir = storage_path('app/tmp_webp');
+        $webpFile = self::uploadAndConvertToWebp($file, $tempDir, $maxDimension, $quality, 'tmp_');
+        $tempPath = $tempDir . DIRECTORY_SEPARATOR . $webpFile;
+
+        $ext = pathinfo($webpFile, PATHINFO_EXTENSION) ?: 'webp';
+        $filename = "{$baseName}.{$ext}";
+        $suffix = 2;
+        while ($disk->exists("{$directory}/{$filename}")) {
+            $filename = "{$baseName}_{$suffix}.{$ext}";
+            $suffix++;
+        }
+
+        $storedPath = "{$directory}/{$filename}";
+        $disk->put($storedPath, file_get_contents($tempPath));
+        $size = File::exists($tempPath) ? (int) File::size($tempPath) : (int) $file->getSize();
+        File::delete($tempPath);
+
+        return [
+            'path' => $storedPath,
+            'filename' => $filename,
+            'mime_type' => $ext === 'webp' ? 'image/webp' : (string) $file->getMimeType(),
+            'size_bytes' => $size,
+        ];
     }
 }
 

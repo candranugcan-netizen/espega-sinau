@@ -189,6 +189,16 @@ class User extends Authenticatable
             || strtolower((string) $this->username) === 'widyamandala';
     }
 
+    public function isKepalaSekolah(): bool
+    {
+        return $this->role && in_array(str_replace(' ', '_', strtolower($this->role->nama_role)), ['kepala_sekolah'], true);
+    }
+
+    public function isTataUsaha(): bool
+    {
+        return $this->role && in_array(str_replace(' ', '_', strtolower($this->role->nama_role)), ['tata_usaha'], true);
+    }
+
     public function isAlumni(): bool
     {
         return $this->isSiswa() && ($this->status_siswa === 'alumni' || $this->kelas === 'Alumni' || ! empty($this->tahun_lulus_id));

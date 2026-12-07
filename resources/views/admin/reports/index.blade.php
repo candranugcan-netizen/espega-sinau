@@ -6,12 +6,12 @@
 <div class="space-y-6">
 
     <!-- Filter & Export Controls -->
-    <div class="bg-white rounded-2xl p-4 border border-slate-200 shadow-sm flex flex-col lg:flex-row items-center justify-between gap-4">
-        <form method="GET" action="{{ route('admin.reports.index') }}" class="flex flex-wrap items-center gap-3 w-full lg:w-auto flex-1">
+    <div class="bg-white rounded-2xl p-4 border border-slate-200 shadow-sm flex flex-col lg:flex-row lg:items-end justify-between gap-4">
+        <form method="GET" action="{{ route('admin.reports.index') }}" class="flex flex-wrap items-end gap-3 w-full lg:w-auto flex-1">
             <!-- Filter Berdasarkan Mata Pelajaran -->
             <div class="w-full sm:w-auto">
                 <label class="text-[11px] font-bold text-slate-500 uppercase block mb-1">Mata Pelajaran:</label>
-                <select name="subject_id" onchange="this.form.submit()" class="w-full sm:w-52 px-3.5 py-2 rounded-xl border border-slate-200 text-xs font-semibold focus:ring-2 focus:ring-brand-500 focus:outline-none bg-white">
+                <select name="subject_id" onchange="this.form.submit()" class="w-full sm:w-52 h-[38px] px-3.5 rounded-xl border border-slate-200 text-xs font-semibold focus:ring-2 focus:ring-brand-500 focus:outline-none bg-white">
                     <option value="">Semua Mata Pelajaran</option>
                     @foreach($subjects as $sb)
                         <option value="{{ $sb->id }}" {{ $selectedSubjectId == $sb->id ? 'selected' : '' }}>
@@ -24,7 +24,7 @@
             <!-- Pilih Jadwal Ujian (Dengan Tampilan Nama Mapel Jelas) -->
             <div class="w-full sm:w-auto">
                 <label class="text-[11px] font-bold text-slate-500 uppercase block mb-1">Pilih Jadwal Ujian:</label>
-                <select name="exam_id" onchange="this.form.submit()" class="w-full sm:w-80 px-3.5 py-2 rounded-xl border border-slate-200 text-xs font-semibold focus:ring-2 focus:ring-brand-500 focus:outline-none bg-white">
+                <select name="exam_id" onchange="this.form.submit()" class="w-full sm:w-80 h-[38px] px-3.5 rounded-xl border border-slate-200 text-xs font-semibold focus:ring-2 focus:ring-brand-500 focus:outline-none bg-white">
                     <option value="">Semua Jadwal Ujian</option>
                     @foreach($exams as $e)
                         <option value="{{ $e->id }}" {{ $selectedExamId == $e->id ? 'selected' : '' }}>
@@ -37,7 +37,7 @@
             <!-- Filter Rombel Kelas -->
             <div class="w-full sm:w-auto">
                 <label class="text-[11px] font-bold text-slate-500 uppercase block mb-1">Filter Rombel Kelas:</label>
-                <select name="kelas" onchange="this.form.submit()" class="w-full sm:w-40 px-3.5 py-2 rounded-xl border border-slate-200 text-xs font-semibold focus:ring-2 focus:ring-brand-500 focus:outline-none bg-white">
+                <select name="kelas" onchange="this.form.submit()" class="w-full sm:w-40 h-[38px] px-3.5 rounded-xl border border-slate-200 text-xs font-semibold focus:ring-2 focus:ring-brand-500 focus:outline-none bg-white">
                     <option value="">Semua Kelas</option>
                     @foreach($classesList as $k)
                         <option value="{{ $k }}" {{ $selectedKelas == $k ? 'selected' : '' }}>Kelas {{ $k }}</option>
@@ -46,21 +46,24 @@
             </div>
 
             @if($selectedSubjectId || $selectedExamId || $selectedKelas)
-            <div class="self-end pb-0.5">
-                <a href="{{ route('admin.reports.index') }}" class="px-3 py-2 rounded-xl border border-slate-200 text-slate-500 text-xs font-bold hover:bg-slate-50 transition-colors">Reset Filter</a>
+            <div>
+                <a href="{{ route('admin.reports.index') }}" class="inline-flex items-center justify-center gap-1.5 h-[38px] px-3.5 rounded-xl border border-slate-200 text-slate-600 text-xs font-bold hover:bg-slate-50 transition-colors whitespace-nowrap">
+                    <i class="fa-solid fa-rotate-left text-[11px]"></i>
+                    <span>Reset Filter</span>
+                </a>
             </div>
             @endif
         </form>
 
-        <div class="flex items-center gap-2 w-full lg:w-auto justify-end">
+        <div class="flex flex-wrap items-center gap-2 w-full lg:w-auto justify-end shrink-0">
             <!-- Unduh Excel Lengkap -->
-            <a href="{{ route('admin.reports.export_excel', ['exam_id' => $selectedExamId, 'kelas' => $selectedKelas, 'subject_id' => $selectedSubjectId]) }}" class="px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs shadow-sm transition-colors flex items-center gap-2">
+            <a href="{{ route('admin.reports.export_excel', ['exam_id' => $selectedExamId, 'kelas' => $selectedKelas, 'subject_id' => $selectedSubjectId]) }}" class="h-[38px] px-4 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs shadow-sm transition-colors inline-flex items-center gap-2 whitespace-nowrap">
                 <i class="fa-solid fa-file-excel"></i>
                 <span>Download Excel Lengkap</span>
             </a>
 
             <!-- Print View -->
-            <button type="button" onclick="window.print()" class="px-4 py-2.5 rounded-xl bg-slate-900 text-white font-bold text-xs hover:bg-slate-800 transition-colors flex items-center gap-2">
+            <button type="button" onclick="window.print()" class="h-[38px] px-4 rounded-xl bg-slate-900 text-white font-bold text-xs hover:bg-slate-800 transition-colors inline-flex items-center gap-2 whitespace-nowrap">
                 <i class="fa-solid fa-print"></i>
                 <span>Cetak</span>
             </button>

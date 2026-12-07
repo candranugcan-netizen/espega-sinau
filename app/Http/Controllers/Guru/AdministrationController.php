@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Guru;
 
 use App\Http\Controllers\Controller;
 use App\Models\GuruAdministration;
+use App\Services\ImageOptimizerService;
 use Illuminate\Contracts\View\View;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\RedirectResponse;
@@ -77,7 +78,22 @@ class AdministrationController extends Controller
             Str::slug($validated['category'] ?? 'tanpa-kategori') ?: 'tanpa-kategori',
             now()->format('Y-m-d'),
         ]);
-        $extension = $file->extension();
+        $extension = strtolower((string) $file->extension());
+        if (in_array($extension, ['jpg', 'jpeg', 'png', 'webp'], true)) {
+            $result = ImageOptimizerService::convertAndStoreToDisk($file, 'local', $directory, $baseName, 1920, 85);
+            $user->guruAdministrations()->create([
+                'title' => $validated['title'],
+                'category' => $validated['category'] ?? null,
+                'description' => $validated['description'] ?? null,
+                'original_name' => $result['filename'],
+                'path' => $result['path'],
+                'mime_type' => $result['mime_type'],
+                'size_bytes' => $result['size_bytes'],
+            ]);
+
+            return redirect()->route('guru.administration.index')->with('success', 'Dokumen gambar berhasil dikompres ke WebP dan diunggah.');
+        }
+
         $filename = "{$baseName}.{$extension}";
         $suffix = 2;
 

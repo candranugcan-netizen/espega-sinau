@@ -23,12 +23,61 @@
             <img src="/assets/img/logo-espega.png" alt="Logo SMPN 3 Ngawen" class="w-10 h-10 object-contain rounded-xl shrink-0">
             <div>
                 <span class="block text-base font-extrabold text-white tracking-tight leading-tight">ESPEGA SINAU</span>
-                <span class="block text-[10px] font-bold text-brand-400 tracking-widest uppercase">Admin Panel</span>
+                <span class="block text-[10px] font-bold text-brand-400 tracking-widest uppercase">
+                    @if(auth()->user()?->isKepalaSekolah())
+                        Panel Kepala Sekolah
+                    @elseif(auth()->user()?->isTataUsaha())
+                        Panel Tata Usaha
+                    @else
+                        Admin Panel
+                    @endif
+                </span>
             </div>
         </div>
 
         <!-- Navigation Links (Comfortable Text & Spacing, Scrollbar Hidden) -->
         <nav class="flex-1 overflow-y-auto px-4 py-5 space-y-1.5 text-sm font-medium sidebar-scroll">
+            @if(auth()->user()?->isKepalaSekolah())
+                <div class="text-[11px] font-bold text-slate-500 uppercase tracking-wider px-3 mb-2">Utama</div>
+                <a href="{{ route('kepsek.dashboard') }}" class="flex items-center gap-3 px-3.5 py-2.5 rounded-xl transition-colors {{ request()->routeIs('kepsek.dashboard') ? 'bg-brand-600 text-white font-bold shadow-sm' : 'hover:bg-slate-800 text-slate-400 hover:text-white' }}">
+                    <i class="fa-solid fa-gauge-high w-5 text-center"></i>
+                    <span>Dashboard</span>
+                </a>
+            @elseif(auth()->user()?->isTataUsaha())
+                <div class="text-[11px] font-bold text-slate-500 uppercase tracking-wider px-3 mb-2">Tata Usaha</div>
+                <a href="{{ route('admin.users.siswa') }}" class="flex items-center gap-3 px-3.5 py-2.5 rounded-xl transition-colors {{ request()->routeIs('admin.users.siswa') ? 'bg-brand-600 text-white font-bold shadow-sm' : 'hover:bg-slate-800 text-slate-400 hover:text-white' }}">
+                    <i class="fa-solid fa-user-graduate w-5 text-center"></i>
+                    <span>Data Siswa</span>
+                </a>
+                <a href="{{ route('admin.student_administration.index') }}" class="flex items-center gap-3 px-3.5 py-2.5 rounded-xl transition-colors {{ request()->routeIs('admin.student_administration.*') ? 'bg-brand-600 text-white font-bold shadow-sm' : 'hover:bg-slate-800 text-slate-400 hover:text-white' }}">
+                    <i class="fa-solid fa-folder-open w-5 text-center"></i>
+                    <span>Administrasi Siswa</span>
+                </a>
+                <a href="{{ route('admin.users.guru') }}" class="flex items-center gap-3 px-3.5 py-2.5 rounded-xl transition-colors {{ request()->routeIs('admin.users.guru') ? 'bg-brand-600 text-white font-bold shadow-sm' : 'hover:bg-slate-800 text-slate-400 hover:text-white' }}">
+                    <i class="fa-solid fa-chalkboard-user w-5 text-center"></i>
+                    <span>Data Pegawai</span>
+                </a>
+                <a href="{{ route('admin.alumni.index') }}" class="flex items-center gap-3 px-3.5 py-2.5 rounded-xl transition-colors {{ request()->routeIs('admin.alumni.*') ? 'bg-brand-600 text-white font-bold shadow-sm' : 'hover:bg-slate-800 text-slate-400 hover:text-white' }}">
+                    <i class="fa-solid fa-graduation-cap w-5 text-center"></i>
+                    <span>Buku Induk Alumni</span>
+                </a>
+                <a href="{{ route('admin.berita.index') }}" class="flex items-center gap-3 px-3.5 py-2.5 rounded-xl transition-colors {{ request()->routeIs('admin.berita.*') ? 'bg-brand-600 text-white font-bold shadow-sm' : 'hover:bg-slate-800 text-slate-400 hover:text-white' }}">
+                    <i class="fa-solid fa-newspaper w-5 text-center"></i>
+                    <span>Berita & Buku Harian</span>
+                </a>
+                <a href="{{ route('admin.permohonan.index') }}" class="flex items-center justify-between px-3.5 py-2.5 rounded-xl transition-colors {{ request()->routeIs('admin.permohonan.*') ? 'bg-brand-600 text-white font-bold shadow-sm' : 'hover:bg-slate-800 text-slate-400 hover:text-white' }}">
+                    <div class="flex items-center gap-3 min-w-0">
+                        <i class="fa-solid fa-headset w-5 text-center"></i>
+                        <span class="truncate">Permohonan Informasi</span>
+                    </div>
+                    @php
+                        $pendingPermohonanCount = \Illuminate\Support\Facades\Schema::hasTable('permohonan_informasi') ? \App\Models\PermohonanInformasi::where('status', 'pending')->count() : 0;
+                    @endphp
+                    @if($pendingPermohonanCount > 0)
+                        <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-500 text-slate-950 shrink-0">{{ $pendingPermohonanCount }}</span>
+                    @endif
+                </a>
+            @else
             <div class="text-[11px] font-bold text-slate-500 uppercase tracking-wider px-3 mb-2">Utama</div>
             <a href="{{ route('admin.dashboard') }}" class="flex items-center gap-3 px-3.5 py-2.5 rounded-xl transition-colors {{ request()->routeIs('admin.dashboard') ? 'bg-brand-600 text-white font-bold shadow-sm' : 'hover:bg-slate-800 text-slate-400 hover:text-white' }}">
                 <i class="fa-solid fa-gauge-high w-5 text-center"></i>
@@ -104,7 +153,7 @@
             </a>
             <a href="{{ route('admin.users.guru') }}" class="flex items-center gap-3 px-3.5 py-2.5 rounded-xl transition-colors {{ request()->routeIs('admin.users.guru') ? 'bg-brand-600 text-white font-bold shadow-sm' : 'hover:bg-slate-800 text-slate-400 hover:text-white' }}">
                 <i class="fa-solid fa-chalkboard-user w-5 text-center"></i>
-                <span>Data Guru</span>
+                <span>Data Pegawai</span>
             </a>
 
             <div class="text-[11px] font-bold text-slate-500 uppercase tracking-wider px-3 mt-5 mb-2">Laporan</div>
@@ -112,6 +161,13 @@
                 <i class="fa-solid fa-chart-column w-5 text-center"></i>
                 <span>Laporan Nilai</span>
             </a>
+
+            <div class="text-[11px] font-bold text-slate-500 uppercase tracking-wider px-3 mt-5 mb-2">Sistem</div>
+            <a href="{{ route('admin.backup.index') }}" class="flex items-center gap-3 px-3.5 py-2.5 rounded-xl transition-colors {{ request()->routeIs('admin.backup.*') ? 'bg-brand-600 text-white font-bold shadow-sm' : 'hover:bg-slate-800 text-slate-400 hover:text-white' }}">
+                <i class="fa-solid fa-database w-5 text-center"></i>
+                <span>Backup & Restore</span>
+            </a>
+            @endif
         </nav>
 
         <!-- Sidebar Footer -->

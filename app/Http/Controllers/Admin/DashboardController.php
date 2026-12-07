@@ -7,7 +7,9 @@ use App\Models\AcademicYear;
 use App\Models\BankSoal;
 use App\Models\Exam;
 use App\Models\ExamSession;
+use App\Models\PermohonanInformasi;
 use App\Models\Question;
+use App\Models\Rombel;
 use App\Models\Subject;
 use App\Models\User;
 use Illuminate\Http\Request;
@@ -68,6 +70,61 @@ class DashboardController extends Controller
             'ujianAktif',
             'sesiTerbaru',
             'activeYear'
+        ));
+    }
+
+    public function kepalaSekolah()
+    {
+        $activeYear = AcademicYear::getActive();
+
+        $totalSiswaAktif = User::where('role_id', 3)
+            ->where(function ($q) {
+                $q->where('status_siswa', 'aktif')
+                    ->orWhereNull('status_siswa');
+            })
+            ->where('kelas', '!=', 'Alumni')
+            ->count();
+
+        $totalAlumni = User::where('role_id', 3)
+            ->where(function ($q) {
+                $q->where('status_siswa', 'alumni')
+                    ->orWhere('kelas', 'Alumni')
+                    ->orWhereNotNull('tahun_lulus_id');
+            })
+            ->count();
+
+        $totalGuru = User::where('role_id', 2)->count();
+        $totalTataUsaha = User::whereHas('role', fn ($q) => $q->where('nama_role', 'tata_usaha'))->count();
+        $totalRombel = Rombel::count();
+        $totalMapel = Subject::count();
+        $totalBankSoal = BankSoal::count();
+        $totalUjian = Exam::count();
+        $totalSesiSelesai = ExamSession::where('status_siswa', 'selesai')->count();
+        $totalTerblokir = ExamSession::where('status_siswa', 'terblokir')->count();
+        $avgNilai = round((float) (ExamSession::where('status_siswa', 'selesai')->avg('skor') ?? 0), 1);
+        $pendingPermohonan = PermohonanInformasi::where('status', 'pending')->count();
+
+        $ujianTerbaru = Exam::with('subject')
+            ->withCount('sessions')
+            ->orderBy('waktu_mulai', 'desc')
+            ->take(6)
+            ->get();
+
+        return view('kepsek.dashboard', compact(
+            'activeYear',
+            'totalSiswaAktif',
+            'totalAlumni',
+            'totalGuru',
+            'totalTataUsaha',
+            'totalRombel',
+            'totalMapel',
+            'totalBankSoal',
+            'totalUjian',
+            'totalSesiSelesai',
+            'totalTerblokir',
+            'avgNilai',
+            'pendingPermohonan',
+            'ujianTerbaru'
         ));
     }
 }

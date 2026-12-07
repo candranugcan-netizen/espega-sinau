@@ -43,7 +43,7 @@ class ExamSession extends Model
     /**
      * Hitung skor dan selesaikan ujian
      */
-    public function finalize(): bool
+    public function finalize(?int $remainingSeconds = null): bool
     {
         if ($this->status_siswa === 'selesai') {
             return false;
@@ -77,11 +77,15 @@ class ExamSession extends Model
 
         $skor = ($totalSoal > 0) ? round(($benar / $totalSoal) * 100, 2) : 0;
 
+        $finalRemaining = $remainingSeconds !== null
+            ? max(0, $remainingSeconds)
+            : max(0, (int) ($this->sisa_waktu ?? 0));
+
         $this->update([
             'skor' => $skor,
             'status_siswa' => 'selesai',
             'selesai_ujian' => now(),
-            'sisa_waktu' => 0,
+            'sisa_waktu' => $finalRemaining,
         ]);
 
         return true;

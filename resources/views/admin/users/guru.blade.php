@@ -1,6 +1,6 @@
 @extends('layouts.admin')
 
-@section('page_title', 'Manajemen Data Guru')
+@section('page_title', 'Manajemen Data Pegawai')
 
 @section('content')
 <div class="space-y-6">
@@ -49,16 +49,16 @@
         <div>
             <div class="flex items-center gap-2.5">
                 <span class="w-2.5 h-6 bg-brand-600 rounded-full"></span>
-                <h2 class="text-xl font-bold text-slate-900">Manajemen Tenaga Pendidik (Guru)</h2>
+                <h2 class="text-xl font-bold text-slate-900">Manajemen Data Pegawai</h2>
             </div>
             <p class="text-xs text-slate-500 mt-1">
-                Kelola akun guru pengampu, penetapan mata pelajaran binaan, penugasan wali kelas, dan kredensial login terenkripsi aman.
+                Kelola akun guru pengampu, kepala sekolah, tata usaha, penetapan mata pelajaran binaan, dan kredensial login terenkripsi aman.
             </p>
         </div>
         <div class="flex items-center gap-2.5">
             <button type="button" onclick="openModalAddGuru()" class="inline-flex items-center gap-2 px-4 py-2.5 bg-brand-600 hover:bg-brand-700 text-white rounded-xl text-xs font-semibold shadow-sm transition-colors">
                 <i class="fa-solid fa-user-plus text-xs"></i>
-                <span>Tambah Guru Baru</span>
+                <span>Tambah Pegawai Baru</span>
             </button>
         </div>
     </div>
@@ -92,13 +92,21 @@
         <form method="GET" action="{{ route('admin.users.guru') }}" class="flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5 flex-1">
             <div class="relative flex-1">
                 <i class="fa-solid fa-magnifying-glass absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 text-xs"></i>
-                <input type="text" name="q" value="{{ request('q') }}" placeholder="Cari nama guru, NIP, username, atau email..." class="w-full pl-9 pr-3 py-2 text-xs border border-slate-300 rounded-lg focus:outline-none focus:border-brand-500">
+                <input type="text" name="q" value="{{ request('q') }}" placeholder="Cari nama, NIP, username, atau email..." class="w-full pl-9 pr-3 py-2 text-xs border border-slate-300 rounded-lg focus:outline-none focus:border-brand-500">
+            </div>
+            <div>
+                <select name="role_id" onchange="this.form.submit()" class="w-full sm:w-44 px-3 py-2 text-xs border border-slate-300 rounded-lg focus:outline-none focus:border-brand-500 bg-white">
+                    <option value="">Semua Role</option>
+                    @foreach($staffRoles as $rId => $rLabel)
+                        <option value="{{ $rId }}" {{ (string) request('role_id') === (string) $rId ? 'selected' : '' }}>{{ $rLabel }}</option>
+                    @endforeach
+                </select>
             </div>
             <div class="flex items-center gap-2">
                 <button type="submit" class="px-4 py-2 bg-slate-800 text-white rounded-lg text-xs font-semibold hover:bg-slate-900 transition-colors">
                     Cari
                 </button>
-                @if(request('q'))
+                @if(request()->hasAny(['q', 'role_id']))
                     <a href="{{ route('admin.users.guru') }}" class="px-3 py-2 bg-slate-100 text-slate-600 rounded-lg text-xs font-semibold hover:bg-slate-200 transition-colors">
                         Reset
                     </a>
@@ -130,9 +138,16 @@
                         
                         <!-- Nama & NIP -->
                         <td class="py-3.5 px-4">
-                            <div class="font-bold text-slate-900 text-sm flex items-center gap-1.5">
+                            <div class="font-bold text-slate-900 text-sm flex flex-wrap items-center gap-1.5">
                                 <span class="w-2 h-2 rounded-full {{ $t->isBlocked() ? 'bg-rose-500' : 'bg-emerald-500' }}"></span>
                                 <span>{{ $t->nama_lengkap }}</span>
+                                @php
+                                    $roleBadgeLabel = $staffRoles[$t->role_id] ?? 'Guru';
+                                    $roleBadgeClass = $t->isKepalaSekolah()
+                                        ? 'bg-purple-50 text-purple-700 border-purple-200'
+                                        : ($t->isTataUsaha() ? 'bg-amber-50 text-amber-700 border-amber-200' : 'bg-slate-100 text-slate-600 border-slate-200');
+                                @endphp
+                                <span class="px-2 py-0.5 rounded-md text-[10px] font-bold border {{ $roleBadgeClass }}">{{ $roleBadgeLabel }}</span>
                             </div>
                             <div class="text-[11px] text-slate-500 font-mono mt-0.5">
                                 NIP: {{ $t->nip ?: '-' }}
@@ -273,7 +288,7 @@
         <div class="px-6 py-4 bg-slate-900 text-white flex items-center justify-between">
             <div class="flex items-center gap-2">
                 <i class="fa-solid fa-user-plus text-brand-400"></i>
-                <h3 class="font-bold text-sm">Tambah Tenaga Pendidik (Guru)</h3>
+                <h3 class="font-bold text-sm">Tambah Data Pegawai</h3>
             </div>
             <button type="button" onclick="closeModalAddGuru()" class="text-slate-400 hover:text-white">
                 <i class="fa-solid fa-xmark text-base"></i>
@@ -285,9 +300,20 @@
 
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div class="sm:col-span-2">
-                    <label class="block text-xs font-bold text-slate-700 uppercase mb-1">Nama Lengkap Guru <span class="text-rose-500">*</span></label>
+                    <label class="block text-xs font-bold text-slate-700 uppercase mb-1">Nama Lengkap <span class="text-rose-500">*</span></label>
                     <input type="text" name="nama_lengkap" required placeholder="Contoh: Drs. Bambang Suryanto, M.Pd" class="w-full px-3.5 py-2 text-xs border border-slate-300 rounded-xl focus:outline-none focus:border-brand-500">
                 </div>
+
+                @if(auth()->user()?->isAdmin())
+                <div class="sm:col-span-2">
+                    <label class="block text-xs font-bold text-slate-700 uppercase mb-1">Role / Jabatan Akun <span class="text-rose-500">*</span></label>
+                    <select id="add_role_id" name="role_id" onchange="toggleMapelSection('add')" class="w-full px-3.5 py-2 text-xs border border-slate-300 rounded-xl focus:outline-none focus:border-brand-500 bg-white font-semibold">
+                        @foreach($staffRoles as $rId => $rLabel)
+                            <option value="{{ $rId }}" {{ $rLabel === 'Guru' ? 'selected' : '' }}>{{ $rLabel }}</option>
+                        @endforeach
+                    </select>
+                </div>
+                @endif
 
                 <div>
                     <label class="block text-xs font-bold text-slate-700 uppercase mb-1">NIP (Nomor Induk Pegawai)</label>
@@ -323,7 +349,7 @@
             </div>
 
             <!-- Pilihan Mata Pelajaran Binaan -->
-            <div class="pt-2 border-t border-slate-100">
+            <div id="add_mapel_section" class="pt-2 border-t border-slate-100">
                 <label class="block text-xs font-bold text-slate-700 uppercase mb-1">Tugaskan Mata Pelajaran yang Diampu</label>
                 <p class="text-[11px] text-slate-500 mb-2">Pilih satu atau lebih mata pelajaran yang akan dipegang oleh guru ini.</p>
                 <div class="grid grid-cols-2 sm:grid-cols-3 gap-2 max-h-36 overflow-y-auto p-2.5 bg-slate-50 rounded-xl border border-slate-200">
@@ -343,7 +369,7 @@
                     Batal
                 </button>
                 <button type="submit" class="px-5 py-2 text-xs font-bold text-white bg-brand-600 hover:bg-brand-700 rounded-xl transition-colors">
-                    Simpan Guru
+                    Simpan
                 </button>
             </div>
         </form>
@@ -356,7 +382,7 @@
         <div class="px-6 py-4 bg-slate-900 text-white flex items-center justify-between">
             <div class="flex items-center gap-2">
                 <i class="fa-solid fa-user-pen text-amber-400"></i>
-                <h3 class="font-bold text-sm">Edit Data Guru</h3>
+                <h3 class="font-bold text-sm">Edit Data Pegawai</h3>
             </div>
             <button type="button" onclick="closeModalEditGuru()" class="text-slate-400 hover:text-white">
                 <i class="fa-solid fa-xmark text-base"></i>
@@ -369,9 +395,20 @@
 
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div class="sm:col-span-2">
-                    <label class="block text-xs font-bold text-slate-700 uppercase mb-1">Nama Lengkap Guru <span class="text-rose-500">*</span></label>
+                    <label class="block text-xs font-bold text-slate-700 uppercase mb-1">Nama Lengkap <span class="text-rose-500">*</span></label>
                     <input type="text" id="edit_nama_lengkap" name="nama_lengkap" required class="w-full px-3.5 py-2 text-xs border border-slate-300 rounded-xl focus:outline-none focus:border-brand-500">
                 </div>
+
+                @if(auth()->user()?->isAdmin())
+                <div class="sm:col-span-2">
+                    <label class="block text-xs font-bold text-slate-700 uppercase mb-1">Role / Jabatan Akun <span class="text-rose-500">*</span></label>
+                    <select id="edit_role_id" name="role_id" onchange="toggleMapelSection('edit')" class="w-full px-3.5 py-2 text-xs border border-slate-300 rounded-xl focus:outline-none focus:border-brand-500 bg-white font-semibold">
+                        @foreach($staffRoles as $rId => $rLabel)
+                            <option value="{{ $rId }}">{{ $rLabel }}</option>
+                        @endforeach
+                    </select>
+                </div>
+                @endif
 
                 <div>
                     <label class="block text-xs font-bold text-slate-700 uppercase mb-1">NIP (Nomor Induk Pegawai)</label>
@@ -414,7 +451,7 @@
             </div>
 
             <!-- Pilihan Mata Pelajaran Binaan -->
-            <div class="pt-2 border-t border-slate-100">
+            <div id="edit_mapel_section" class="pt-2 border-t border-slate-100">
                 <label class="block text-xs font-bold text-slate-700 uppercase mb-1">Tugaskan Mata Pelajaran yang Diampu</label>
                 <p class="text-[11px] text-slate-500 mb-2">Pilih satu atau lebih mata pelajaran yang akan dipegang oleh guru ini.</p>
                 <div class="grid grid-cols-2 sm:grid-cols-3 gap-2 max-h-36 overflow-y-auto p-2.5 bg-slate-50 rounded-xl border border-slate-200">
@@ -442,7 +479,27 @@
 </div>
 
 <script>
+    const guruRoleId = '{{ array_search('Guru', $staffRoles, true) ?: 2 }}';
+
+    function toggleMapelSection(mode) {
+        const selectEl = document.getElementById(mode + '_role_id');
+        const sectionEl = document.getElementById(mode + '_mapel_section');
+        if (!sectionEl) return;
+
+        // Jika dropdown tidak ada (bukan admin), default tetap tampil untuk Guru
+        const isGuru = !selectEl || String(selectEl.value) === String(guruRoleId);
+        if (isGuru) {
+            sectionEl.classList.remove('hidden');
+        } else {
+            sectionEl.classList.add('hidden');
+            sectionEl.querySelectorAll('input[type="checkbox"]').forEach(cb => {
+                cb.checked = false;
+            });
+        }
+    }
+
     function openModalAddGuru() {
+        toggleMapelSection('add');
         document.getElementById('modalAddGuru').classList.remove('hidden');
     }
 
@@ -455,6 +512,10 @@
         form.action = `/admin/users/guru/${guru.id}`;
 
         document.getElementById('edit_nama_lengkap').value = guru.nama_lengkap || '';
+        const editRoleEl = document.getElementById('edit_role_id');
+        if (editRoleEl && guru.role_id) {
+            editRoleEl.value = guru.role_id;
+        }
         document.getElementById('edit_nip').value = guru.nip || '';
         document.getElementById('edit_username').value = guru.username || '';
         document.getElementById('edit_password').value = '';
@@ -476,6 +537,7 @@
             });
         }
 
+        toggleMapelSection('edit');
         document.getElementById('modalEditGuru').classList.remove('hidden');
     }
 

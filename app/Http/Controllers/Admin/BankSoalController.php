@@ -7,7 +7,9 @@ use App\Models\BankSoal;
 use App\Models\Question;
 use App\Models\Subject;
 use App\Models\User;
+use App\Services\ExcelService;
 use App\Services\ImageOptimizerService;
+use App\Services\PdfService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\File;
 
@@ -346,6 +348,18 @@ class BankSoalController extends Controller
         $question->delete();
 
         return back()->with('success', 'Butir soal berhasil dihapus.');
+    }
+
+    public function exportExcel(BankSoal $bank)
+    {
+        return ExcelService::exportSoalExcel($bank->id);
+    }
+
+    public function exportPdf(BankSoal $bank, Request $request)
+    {
+        $withKunci = $request->boolean('with_kunci', true);
+
+        return PdfService::exportBankSoalPdf($bank->id, $withKunci);
     }
 }
 

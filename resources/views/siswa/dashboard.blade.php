@@ -3,6 +3,15 @@
 @section('title', 'Ruang Ujian Siswa - Espega Sinau')
 
 @section('body')
+<style>
+    .no-scrollbar {
+        -ms-overflow-style: none;
+        scrollbar-width: none;
+    }
+    .no-scrollbar::-webkit-scrollbar {
+        display: none;
+    }
+</style>
 <div class="min-h-screen bg-slate-50 flex flex-col">
 
     <!-- Top Navigation Header -->
@@ -38,60 +47,62 @@
     </header>
 
     <!-- Main Content Container -->
-    <main class="flex-1 max-w-6xl w-full mx-auto px-4 sm:px-6 py-8 space-y-8">
+    <main class="flex-1 max-w-6xl w-full min-w-0 mx-auto px-4 sm:px-6 py-6 sm:py-8 space-y-6 sm:space-y-8">
 
-        <!-- Welcome Banner -->
+        <!-- Welcome Banner (Ringkas) -->
         @if($siswa->isAlumni())
-        <div class="bg-slate-900 rounded-3xl p-6 sm:p-8 text-white shadow-lg flex flex-col sm:flex-row items-center justify-between gap-6 border border-slate-800">
-            <div class="space-y-2">
-                <span class="inline-block px-3 py-1 rounded-full bg-amber-500/20 text-amber-300 border border-amber-400/30 text-xs font-bold uppercase tracking-wider">
-                    <i class="fa-solid fa-graduation-cap mr-1"></i> Status: Alumni / Lulusan
-                </span>
-                <h1 class="text-2xl sm:text-3xl font-extrabold tracking-tight">Selamat Datang, {{ $siswa->nama_lengkap }}!</h1>
-                <p class="text-sm text-slate-300 max-w-xl">
-                    Selamat atas kelulusan Anda dari SMP Negeri 3 Ngawen. Akun Anda tersimpan secara resmi di Buku Induk Alumni dan Anda dapat melihat riwayat ujian yang telah diselesaikan di bawah ini.
+        <div class="bg-slate-900 rounded-2xl px-4 py-3.5 sm:px-6 sm:py-4 text-white shadow-sm flex items-center justify-between gap-3 border border-slate-800 overflow-hidden">
+            <div class="min-w-0 flex-1">
+                <h1 class="text-sm sm:text-lg font-extrabold tracking-tight leading-snug break-words">Halo, {{ $siswa->nama_lengkap }}</h1>
+                <p class="text-[11px] sm:text-xs text-slate-300 truncate">
+                    Alumni SMP Negeri 3 Ngawen
+                    @if($siswa->tahunLulus) • Lulus TA {{ $siswa->tahunLulus->nama }} @endif
                 </p>
             </div>
-            <div class="p-4 rounded-2xl bg-white/5 border border-white/10 text-center shrink-0">
-                <div class="text-xs font-semibold text-slate-400 uppercase">Status Kesiswaan</div>
-                <div class="text-2xl font-extrabold text-amber-400 font-mono mt-0.5">ALUMNI</div>
-                @if($siswa->tahunLulus)
-                    <div class="text-[11px] text-slate-400 mt-1">Lulus TA {{ $siswa->tahunLulus->nama }}</div>
-                @endif
-            </div>
+            <span class="px-2.5 sm:px-3 py-1.5 rounded-xl bg-amber-500/20 text-amber-300 border border-amber-400/30 text-[11px] sm:text-xs font-extrabold font-mono shrink-0">
+                ALUMNI
+            </span>
         </div>
         @else
-        <div class="bg-gradient-to-r from-brand-900 to-blue-800 rounded-3xl p-6 sm:p-8 text-white shadow-lg flex flex-col sm:flex-row items-center justify-between gap-6">
-            <div class="space-y-2">
-                <span class="inline-block px-3 py-1 rounded-full bg-white/10 backdrop-blur-md text-xs font-bold text-blue-200">Portal Peserta Didik</span>
-                <h1 class="text-2xl sm:text-3xl font-extrabold tracking-tight">Selamat Datang, {{ $siswa->nama_lengkap }}!</h1>
-                <p class="text-sm text-blue-100 max-w-xl">
-                    Kerjakan setiap asesmen dengan jujur, teliti, dan penuh tanggung jawab. Periksa kembali jawaban Anda sebelum menekan tombol selesai.
-                </p>
+        <div class="bg-brand-700 rounded-2xl px-4 py-3.5 sm:px-6 sm:py-4 text-white shadow-sm flex items-center justify-between gap-3 overflow-hidden">
+            <div class="min-w-0 flex-1">
+                <h1 class="text-sm sm:text-lg font-extrabold tracking-tight leading-snug break-words">Halo, {{ $siswa->nama_lengkap }}</h1>
             </div>
-            <div class="p-4 rounded-2xl bg-white/10 backdrop-blur-md border border-white/20 text-center shrink-0">
-                <div class="text-xs font-semibold text-blue-200 uppercase">Rombel Kelas Anda</div>
-                <div class="text-2xl font-extrabold text-amber-400 font-mono mt-0.5">KELAS {{ $siswa->kelas }}</div>
-            </div>
+            <span class="px-2.5 sm:px-3 py-1.5 rounded-xl bg-white/15 border border-white/20 text-amber-300 text-[11px] sm:text-xs font-extrabold font-mono shrink-0">
+                KELAS {{ $siswa->kelas }}
+            </span>
         </div>
         @endif
 
         <!-- Section 1: Ujian Aktif / Berlangsung -->
         <div class="space-y-4">
-            <div class="flex items-center justify-between">
+            <div class="flex items-center justify-between gap-3">
                 <div class="flex items-center gap-2">
                     <span class="w-3 h-3 rounded-full bg-emerald-500 animate-ping"></span>
                     <h2 class="text-lg font-bold text-slate-900">Ujian Siap Dikerjakan (Aktif)</h2>
                 </div>
-                <span class="text-xs text-slate-500 font-semibold">{{ $activeExams->count() }} Ujian Aktif</span>
+                <div class="flex items-center gap-2">
+                    <span class="text-xs text-slate-500 font-semibold">{{ $activeExams->count() }} Ujian Aktif</span>
+                    @if($activeExams->count() > 1)
+                    <button type="button" onclick="scrollExamTrack('activeExamsTrack', -1)" class="w-8 h-8 rounded-xl border border-slate-200 bg-white hover:bg-slate-100 text-slate-600 flex items-center justify-center transition-colors" title="Geser Kiri">
+                        <i class="fa-solid fa-chevron-left text-xs"></i>
+                    </button>
+                    <button type="button" onclick="scrollExamTrack('activeExamsTrack', 1)" class="w-8 h-8 rounded-xl border border-slate-200 bg-white hover:bg-slate-100 text-slate-600 flex items-center justify-center transition-colors" title="Geser Kanan">
+                        <i class="fa-solid fa-chevron-right text-xs"></i>
+                    </button>
+                    @endif
+                </div>
             </div>
 
-            <div class="grid sm:grid-cols-2 lg:grid-cols-3 gap-5">
+            @php
+                $isActiveCarousel = $activeExams->count() > 1;
+            @endphp
+            <div @if($isActiveCarousel) id="activeExamsTrack" @endif class="{{ $isActiveCarousel ? 'no-scrollbar flex gap-4 overflow-x-auto snap-x snap-mandatory pb-2 scroll-smooth' : 'grid sm:grid-cols-2 lg:grid-cols-3 gap-5' }}">
                 @forelse($activeExams as $exam)
                 @php
                     $session = $exam->sessions->first();
                 @endphp
-                <div class="bg-white rounded-3xl p-6 border border-slate-200 shadow-sm flex flex-col justify-between hover:border-brand-400 hover:shadow-md transition-all">
+                <div class="{{ $isActiveCarousel ? 'shrink-0 w-[82%] sm:w-[300px] lg:w-[320px] snap-start' : '' }} bg-white rounded-3xl p-6 border border-slate-200 shadow-sm flex flex-col justify-between hover:border-brand-400 hover:shadow-md transition-all">
                     <div class="space-y-3">
                         <div class="flex items-center justify-between">
                             <span class="px-2.5 py-1 rounded-lg bg-blue-50 text-brand-700 font-bold text-xs border border-blue-100">
@@ -160,31 +171,39 @@
             </div>
         </div>
 
-        <!-- Section 2: Jadwal Ujian Akan Datang (Upcoming) -->
+        <!-- Section 2: Jadwal Ujian Akan Datang (Geser Kanan-Kiri) -->
         @if($upcomingExams->count() > 0)
         <div class="space-y-4 pt-4">
-            <div class="flex items-center justify-between">
+            <div class="flex items-center justify-between gap-3">
                 <div class="flex items-center gap-2">
                     <i class="fa-solid fa-calendar-clock text-amber-500 text-lg"></i>
                     <h2 class="text-lg font-bold text-slate-900">Jadwal Ujian Akan Datang</h2>
                 </div>
-                <span class="text-xs text-slate-500 font-semibold">{{ $upcomingExams->count() }} Ujian Terjadwal</span>
+                <div class="flex items-center gap-2">
+                    <span class="text-xs text-slate-500 font-semibold hidden sm:inline">{{ $upcomingExams->count() }} Ujian Terjadwal</span>
+                    <button type="button" onclick="scrollExamTrack('upcomingExamsTrack', -1)" class="w-8 h-8 rounded-xl border border-slate-200 bg-white hover:bg-slate-100 text-slate-600 flex items-center justify-center transition-colors" title="Geser Kiri">
+                        <i class="fa-solid fa-chevron-left text-xs"></i>
+                    </button>
+                    <button type="button" onclick="scrollExamTrack('upcomingExamsTrack', 1)" class="w-8 h-8 rounded-xl border border-slate-200 bg-white hover:bg-slate-100 text-slate-600 flex items-center justify-center transition-colors" title="Geser Kanan">
+                        <i class="fa-solid fa-chevron-right text-xs"></i>
+                    </button>
+                </div>
             </div>
 
-            <div class="grid sm:grid-cols-2 lg:grid-cols-3 gap-5">
+            <div id="upcomingExamsTrack" class="no-scrollbar flex gap-4 overflow-x-auto snap-x snap-mandatory pb-2 scroll-smooth">
                 @foreach($upcomingExams as $exam)
-                <div class="bg-white rounded-3xl p-6 border border-slate-200 shadow-sm flex flex-col justify-between hover:border-amber-300 hover:shadow-md transition-all">
+                <div class="shrink-0 w-[82%] sm:w-[300px] lg:w-[320px] snap-start bg-white rounded-3xl p-5 sm:p-6 border border-slate-200 shadow-sm flex flex-col justify-between hover:border-amber-300 hover:shadow-md transition-all">
                     <div class="space-y-3">
-                        <div class="flex items-center justify-between">
-                            <span class="px-2.5 py-1 rounded-lg bg-amber-50 text-amber-700 font-bold text-xs border border-amber-200">
+                        <div class="flex items-center justify-between gap-2">
+                            <span class="px-2.5 py-1 rounded-lg bg-amber-50 text-amber-700 font-bold text-xs border border-amber-200 truncate">
                                 {{ $exam->subject->nama_mapel ?? 'Mata Pelajaran' }}
                             </span>
-                            <span class="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-amber-100 text-amber-800 border border-amber-200">
+                            <span class="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-amber-100 text-amber-800 border border-amber-200 shrink-0">
                                 Akan Datang
                             </span>
                         </div>
 
-                        <h3 class="font-bold text-slate-900 text-base leading-snug">
+                        <h3 class="font-bold text-slate-900 text-base leading-snug line-clamp-2">
                             {{ $exam->nama_ujian }}
                         </h3>
 
@@ -206,14 +225,11 @@
 
                     <div class="pt-5 mt-5 border-t border-slate-100 space-y-2">
                         <button type="button"
-                                onclick="openTokenModalFromBtn(this)"
-                                data-exam-id="{{ $exam->id }}"
-                                data-exam-title="{{ $exam->nama_ujian }}"
-                                data-exam-subject="{{ $exam->subject->nama_mapel ?? '-' }}"
-                                data-exam-class="{{ $exam->target_kelas }}"
-                                class="w-full py-2.5 px-4 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-xs text-center flex items-center justify-center gap-2 transition-colors">
-                            <i class="fa-solid fa-key"></i>
-                            <span>Cek / Masukkan Token</span>
+                                disabled
+                                aria-disabled="true"
+                                class="w-full py-2.5 px-4 rounded-xl bg-slate-100 border border-slate-200 text-slate-400 font-bold text-xs text-center flex items-center justify-center gap-2 cursor-not-allowed select-none">
+                            <i class="fa-solid fa-lock"></i>
+                            <span>Token Terkunci</span>
                         </button>
                         <p class="text-[11px] text-center text-slate-400">
                             Pengerjaan dibuka otomatis saat waktu jadwal tiba.
@@ -225,37 +241,53 @@
         </div>
         @endif
 
-        <!-- Section 2: Riwayat Ujian yang Telah Selesai -->
+        <!-- Section 3: Riwayat Ujian yang Telah Selesai (Geser Kanan-Kiri) -->
         @if($completedExams->count() > 0)
         <div class="space-y-4 pt-4">
-            <h2 class="text-lg font-bold text-slate-900">Ujian yang Telah Selesai</h2>
-            <div class="grid sm:grid-cols-2 lg:grid-cols-3 gap-5">
+            <div class="flex items-center justify-between gap-3">
+                <div class="flex items-center gap-2">
+                    <i class="fa-solid fa-circle-check text-emerald-600 text-lg"></i>
+                    <h2 class="text-lg font-bold text-slate-900">Ujian yang Telah Selesai</h2>
+                </div>
+                <div class="flex items-center gap-2">
+                    <span class="text-xs text-slate-500 font-semibold hidden sm:inline">{{ $completedExams->count() }} Ujian</span>
+                    <button type="button" onclick="scrollExamTrack('completedExamsTrack', -1)" class="w-8 h-8 rounded-xl border border-slate-200 bg-white hover:bg-slate-100 text-slate-600 flex items-center justify-center transition-colors" title="Geser Kiri">
+                        <i class="fa-solid fa-chevron-left text-xs"></i>
+                    </button>
+                    <button type="button" onclick="scrollExamTrack('completedExamsTrack', 1)" class="w-8 h-8 rounded-xl border border-slate-200 bg-white hover:bg-slate-100 text-slate-600 flex items-center justify-center transition-colors" title="Geser Kanan">
+                        <i class="fa-solid fa-chevron-right text-xs"></i>
+                    </button>
+                </div>
+            </div>
+
+            <div id="completedExamsTrack" class="no-scrollbar flex gap-4 overflow-x-auto snap-x snap-mandatory pb-2 scroll-smooth">
                 @foreach($completedExams as $exam)
                 @php
                     $session = $exam->sessions->first();
                 @endphp
-                <div class="bg-white rounded-3xl p-6 border border-slate-200 shadow-sm flex flex-col justify-between opacity-80 hover:opacity-100 transition-opacity">
+                <div class="shrink-0 w-[82%] sm:w-[300px] lg:w-[320px] snap-start bg-white rounded-3xl p-5 sm:p-6 border border-slate-200 shadow-sm flex flex-col justify-between hover:border-emerald-300 hover:shadow-md transition-all">
                     <div class="space-y-3">
-                        <div class="flex items-center justify-between">
-                            <span class="px-2.5 py-1 rounded-lg bg-slate-100 text-slate-700 font-bold text-xs">
+                        <div class="flex items-center justify-between gap-2">
+                            <span class="px-2.5 py-1 rounded-lg bg-slate-100 text-slate-700 font-bold text-xs truncate">
                                 {{ $exam->subject->nama_mapel ?? '-' }}
                             </span>
-                            <span class="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">
+                            <span class="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200 shrink-0">
                                 Selesai
                             </span>
                         </div>
-                        <h3 class="font-bold text-slate-800 text-sm leading-snug">
+                        <h3 class="font-bold text-slate-800 text-sm leading-snug line-clamp-2">
                             {{ $exam->nama_ujian }}
                         </h3>
-                        <div class="text-xs text-slate-500">
-                            Skor Akhir: <strong class="text-sm font-mono text-emerald-600 font-extrabold">{{ $session->skor ?? 0 }}</strong>
+                        <div class="text-xs text-slate-500 flex items-center gap-1.5">
+                            <i class="fa-solid fa-check-double text-emerald-600"></i>
+                            <span>Jawaban telah tersimpan</span>
                         </div>
                     </div>
 
                     <div class="pt-4 mt-4 border-t border-slate-100">
                         <a href="{{ route('siswa.exam.result', $exam) }}" class="w-full py-2.5 px-3 rounded-xl border border-slate-200 text-slate-700 hover:bg-slate-50 font-bold text-xs text-center flex items-center justify-center gap-1.5 transition-colors">
                             <i class="fa-solid fa-square-poll-vertical"></i>
-                            <span>Lihat Hasil Ujian</span>
+                            <span>Lihat Status Ujian</span>
                         </a>
                     </div>
                 </div>
@@ -292,6 +324,7 @@
         <form id="tokenForm" onsubmit="handleTokenSubmit(event)" class="space-y-4">
             <div>
                 <input type="text" id="tokenInput" maxlength="10" required autocomplete="off"
+                       oninput="this.value = this.value.toUpperCase()" autocapitalize="characters"
                        placeholder="Contoh: A9EECA"
                        class="w-full text-center tracking-widest font-mono text-xl uppercase font-extrabold px-4 py-3 rounded-2xl border-2 border-slate-200 focus:border-brand-600 focus:ring-4 focus:ring-blue-100 focus:outline-none">
             </div>
@@ -407,6 +440,12 @@
                 text: 'Terjadi kendala jaringan saat memverifikasi token.'
             });
         });
+    }
+    function scrollExamTrack(trackId, direction) {
+        const track = document.getElementById(trackId);
+        if (!track) return;
+        const step = Math.max(260, Math.round(track.clientWidth * 0.75));
+        track.scrollBy({ left: direction * step, behavior: 'smooth' });
     }
 </script>
 @endpush

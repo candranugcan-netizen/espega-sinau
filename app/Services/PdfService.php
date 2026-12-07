@@ -251,11 +251,7 @@ class PdfService
             // Jika ada gambar soal
             if (! empty($q->img_pertanyaan)) {
                 $imgPath = public_path('assets/img/soal/'.$q->img_pertanyaan);
-                if (file_exists($imgPath)) {
-                    $pdf->Ln(1);
-                    $pdf->Image($imgPath, $pdf->GetX() + 8, $pdf->GetY(), 60);
-                    $pdf->Ln(45);
-                }
+                self::renderPdfImage($pdf, $imgPath, 23, $pdf->GetY() + 1.5, 65, 75);
             }
 
             $pdf->Ln(1);
@@ -276,10 +272,7 @@ class PdfService
 
                     if (! empty($optImg)) {
                         $imgPath = public_path('assets/img/soal/'.$optImg);
-                        if (file_exists($imgPath)) {
-                            $pdf->Image($imgPath, $pdf->GetX() + 14, $pdf->GetY(), 40);
-                            $pdf->Ln(28);
-                        }
+                        self::renderPdfImage($pdf, $imgPath, 29, $pdf->GetY() + 1, 45, 45);
                     }
                 }
             }
@@ -668,6 +661,82 @@ class PdfService
             'Content-Type' => 'application/pdf',
             'Content-Disposition' => 'attachment; filename="'.$filename.'"',
         ]);
+    }
+
+    private static function renderPdfImage(\FPDF $pdf, string $imgPath, float $x, float $y, float $maxW, float $maxH = 75): bool
+    {
+        if (! file_exists($imgPath)) {
+            return false;
+        }
+
+        $ext = strtolower(pathinfo($imgPath, PATHINFO_EXTENSION));
+        $isWebp = $ext === 'webp' || (function_exists('exif_imagetype') && @exif_imagetype($imgPath) === IMAGETYPE_WEBP);
+
+        $targetPath = $imgPath;
+        $tmpPng = null;
+        $pxW = 0;
+        $pxH = 0;
+
+        if ($isWebp) {
+            if (! function_exists('imagecreatefromwebp')) {
+                return false;
+            }
+
+            $img = @imagecreatefromwebp($imgPath);
+            if (! $img) {
+                return false;
+            }
+
+            $pxW = imagesx($img);
+            $pxH = imagesy($img);
+            $tmpPng = sys_get_temp_dir().DIRECTORY_SEPARATOR.'fpdf_'.uniqid('', true).'.png';
+
+            try {
+                imagealphablending($img, true);
+                imagesavealpha($img, true);
+                if (! @imagepng($img, $tmpPng)) {
+                    return false;
+                }
+                $targetPath = $tmpPng;
+            } finally {
+                imagedestroy($img);
+            }
+        } else {
+            $info = @getimagesize($imgPath);
+            if (is_array($info)) {
+                $pxW = (int) ($info[0] ?? 0);
+                $pxH = (int) ($info[1] ?? 0);
+            }
+        }
+
+        try {
+            if ($pxW > 0 && $pxH > 0) {
+                $w = $maxW;
+                $h = ($pxH / $pxW) * $w;
+                if ($h > $maxH) {
+                    $h = $maxH;
+                    $w = ($pxW / $pxH) * $h;
+                }
+            } else {
+                $w = $maxW;
+                $h = $maxW * 0.75;
+            }
+
+            $pageBottom = $pdf->GetPageHeight() - 18;
+            if ($y + $h > $pageBottom) {
+                $pdf->AddPage();
+                $y = $pdf->GetY();
+            }
+
+            $pdf->Image($targetPath, $x, $y, $w, $h, $isWebp ? 'PNG' : '');
+            $pdf->SetXY(15, $y + $h + 3);
+
+            return true;
+        } finally {
+            if ($tmpPng && file_exists($tmpPng)) {
+                @unlink($tmpPng);
+            }
+        }
     }
 
     private static function pdfText(string $text): string

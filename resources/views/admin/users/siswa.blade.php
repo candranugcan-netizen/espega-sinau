@@ -184,6 +184,9 @@
                             <td class="py-3 px-4 text-center">
                                 <div class="inline-flex items-center gap-1.5 bg-slate-100 px-2.5 py-1 rounded-lg border border-slate-200 font-mono font-bold text-brand-700">
                                     <span>{{ $u->token }}</span>
+                                    <button type="button" onclick="copyToken('{{ $u->token }}', this)" title="Salin Token Siswa" class="text-slate-400 hover:text-emerald-600 transition-colors">
+                                        <i class="fa-regular fa-copy text-[11px]"></i>
+                                    </button>
                                     <button type="button" onclick="event.preventDefault(); document.getElementById('reset-token-{{ $u->id }}').submit();" title="Reset Token Akses" class="text-slate-400 hover:text-brand-600">
                                         <i class="fa-solid fa-arrows-rotate text-[10px]"></i>
                                     </button>
@@ -526,5 +529,51 @@
             ['importSiswaModal', 'addSiswaModal', 'editSiswaModal'].forEach(id => closeModal(id));
         }
     });
+
+    function copyToken(token, btn) {
+        if (!token) return;
+        const onCopied = () => {
+            if (btn) {
+                const icon = btn.querySelector('i');
+                if (icon) {
+                    icon.className = 'fa-solid fa-check text-[11px] text-emerald-600';
+                    setTimeout(() => {
+                        icon.className = 'fa-regular fa-copy text-[11px]';
+                    }, 1500);
+                }
+            }
+            if (typeof Swal !== 'undefined') {
+                Swal.fire({
+                    toast: true,
+                    position: 'top-end',
+                    icon: 'success',
+                    title: 'Token disalin: ' + token,
+                    showConfirmButton: false,
+                    timer: 1800
+                });
+            }
+        };
+
+        if (navigator.clipboard && window.isSecureContext) {
+            navigator.clipboard.writeText(token).then(onCopied).catch(() => fallbackCopy(token, onCopied));
+        } else {
+            fallbackCopy(token, onCopied);
+        }
+    }
+
+    function fallbackCopy(text, cb) {
+        const ta = document.createElement('textarea');
+        ta.value = text;
+        ta.style.position = 'fixed';
+        ta.style.opacity = '0';
+        document.body.appendChild(ta);
+        ta.select();
+        try {
+            document.execCommand('copy');
+            cb();
+        } finally {
+            ta.remove();
+        }
+    }
 </script>
 @endsection

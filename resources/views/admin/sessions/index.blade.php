@@ -5,8 +5,20 @@
 @section('content')
 <div class="space-y-6">
 
+    <!-- Live Auto-Refresh Indicator -->
+    <div class="flex items-center justify-between gap-2 text-xs">
+        <div class="inline-flex items-center gap-2 px-3 py-1.5 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-700 font-semibold">
+            <span id="livePulseDot" class="w-2 h-2 rounded-full bg-emerald-500 animate-ping"></span>
+            <span id="liveStatusText">Live Monitoring: Pembaruan otomatis setiap 4 detik</span>
+        </div>
+        <button type="button" id="toggleAutoRefreshBtn" onclick="toggleAutoRefresh()" class="px-3 py-1.5 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-600 font-bold text-xs transition-colors flex items-center gap-1.5">
+            <i id="toggleAutoRefreshIcon" class="fa-solid fa-pause text-[11px]"></i>
+            <span id="toggleAutoRefreshLabel">Jeda</span>
+        </button>
+    </div>
+
     <!-- Header Stats -->
-    <div class="grid grid-cols-2 sm:grid-cols-5 gap-4">
+    <div id="monitoringStats" class="grid grid-cols-2 sm:grid-cols-5 gap-4">
         <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm flex items-center justify-between">
             <div>
                 <div class="text-xs font-semibold text-slate-500 uppercase">Total Sesi</div>
@@ -114,7 +126,7 @@
         </div>
 
         <!-- Sessions Table -->
-        <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+        <div id="monitoringTableContainer" class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
             <div class="overflow-x-auto">
                 <table class="w-full text-left text-xs">
                     <thead class="bg-slate-50 border-b border-slate-200 text-slate-600 font-bold uppercase tracking-wider">
@@ -241,11 +253,13 @@
     </form>
 
     <!-- Hidden Individual Forms -->
-    @foreach($sessions as $session)
-        <form id="unblock-sess-{{ $session->id }}" action="{{ route('admin.sessions.unblock', $session) }}" method="POST" class="hidden">@csrf</form>
-        <form id="force-submit-sess-{{ $session->id }}" action="{{ route('admin.sessions.force_submit', $session) }}" method="POST" class="hidden">@csrf</form>
-        <form id="reset-sess-{{ $session->id }}" action="{{ route('admin.sessions.reset', $session) }}" method="POST" class="hidden">@csrf</form>
-    @endforeach
+    <div id="monitoringHiddenForms">
+        @foreach($sessions as $session)
+            <form id="unblock-sess-{{ $session->id }}" action="{{ route('admin.sessions.unblock', $session) }}" method="POST" class="hidden">@csrf</form>
+            <form id="force-submit-sess-{{ $session->id }}" action="{{ route('admin.sessions.force_submit', $session) }}" method="POST" class="hidden">@csrf</form>
+            <form id="reset-sess-{{ $session->id }}" action="{{ route('admin.sessions.reset', $session) }}" method="POST" class="hidden">@csrf</form>
+        @endforeach
+    </div>
 
 </div>
 
@@ -293,5 +307,64 @@
             document.getElementById('bulkSessionForm').submit();
         }
     }
+
+    // Auto-update Live Monitoring setiap 4 detik tanpa reload penuh halaman
+    let autoRefreshEnabled = true;
+    let isRefreshing = false;
+
+    function toggleAutoRefresh() {
+        autoRefreshEnabled = !autoRefreshEnabled;
+        const dot = document.getElementById('livePulseDot');
+        const text = document.getElementById('liveStatusText');
+        const icon = document.getElementById('toggleAutoRefreshIcon');
+        const label = document.getElementById('toggleAutoRefreshLabel');
+
+        if (autoRefreshEnabled) {
+            if (dot) dot.classList.remove('hidden');
+            if (text) text.textContent = 'Live Monitoring: Pembaruan otomatis setiap 4 detik';
+            if (icon) icon.className = 'fa-solid fa-pause text-[11px]';
+            if (label) label.textContent = 'Jeda';
+        } else {
+            if (dot) dot.classList.add('hidden');
+            if (text) text.textContent = 'Live Monitoring: Pembaruan otomatis dijeda';
+            if (icon) icon.className = 'fa-solid fa-play text-[11px]';
+            if (label) label.textContent = 'Lanjutkan';
+        }
+    }
+
+    async function refreshMonitoringData() {
+        if (!autoRefreshEnabled || isRefreshing || document.hidden) return;
+
+        // Jangan timpa DOM saat admin sedang mengetik di pencarian atau memilih checkbox aksi massal
+        const searchInput = document.querySelector('input[name="q"]');
+        if (searchInput && document.activeElement === searchInput) return;
+        if (document.querySelectorAll('.session-checkbox:checked').length > 0) return;
+
+        isRefreshing = true;
+        try {
+            const response = await fetch(window.location.href, {
+                headers: { 'X-Requested-With': 'XMLHttpRequest' },
+                cache: 'no-store'
+            });
+            if (!response.ok) return;
+
+            const html = await response.text();
+            const doc = new DOMParser().parseFromString(html, 'text/html');
+
+            ['monitoringStats', 'monitoringTableContainer', 'monitoringHiddenForms'].forEach((id) => {
+                const currentEl = document.getElementById(id);
+                const freshEl = doc.getElementById(id);
+                if (currentEl && freshEl) {
+                    currentEl.innerHTML = freshEl.innerHTML;
+                }
+            });
+        } catch (_) {
+            // Abaikan error jaringan sesaat, coba lagi di siklus berikutnya
+        } finally {
+            isRefreshing = false;
+        }
+    }
+
+    setInterval(refreshMonitoringData, 4000);
 </script>
 @endsection
