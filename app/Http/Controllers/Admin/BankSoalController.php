@@ -25,8 +25,8 @@ class BankSoalController extends Controller
         if ($request->filled('q_bank')) {
             $q = $request->input('q_bank');
             $bankQuery->where('nama_bank', 'LIKE', "%$q%")
-                ->orWhereHas('subject', fn($s) => $s->where('nama_mapel', 'LIKE', "%$q%"))
-                ->orWhereHas('guru', fn($g) => $g->where('nama_lengkap', 'LIKE', "%$q%"));
+                ->orWhereHas('subject', fn ($s) => $s->where('nama_mapel', 'LIKE', "%$q%"))
+                ->orWhereHas('guru', fn ($g) => $g->where('nama_lengkap', 'LIKE', "%$q%"));
         }
 
         if ($request->filled('subject_id')) {
@@ -92,7 +92,7 @@ class BankSoalController extends Controller
             'subject_id' => $request->input('subject_id'),
             'guru_id' => $request->input('guru_id'),
             'kelas_rilis' => $kelasStr,
-            'status_rilis' => !empty($kelasStr) ? 'rilis' : 'draft',
+            'status_rilis' => ! empty($kelasStr) ? 'rilis' : 'draft',
         ]);
 
         return redirect()->route('admin.bank_soal.index', ['tab' => 'bank'])->with('success', 'Paket Bank Soal baru berhasil dibuat.');
@@ -121,6 +121,7 @@ class BankSoalController extends Controller
     public function destroyBank(BankSoal $bank)
     {
         $bank->delete();
+
         return back()->with('success', 'Paket bank soal beserta butir soal di dalamnya berhasil dihapus.');
     }
 
@@ -138,12 +139,13 @@ class BankSoalController extends Controller
             $q->update(['urutan' => $orders[$idx]]);
         }
 
-        return back()->with('success', "Seluruh butir soal pada paket '{$bank->nama_bank}' (" . $questions->count() . " butir soal) berhasil diacak nomor urutnya.");
+        return back()->with('success', "Seluruh butir soal pada paket '{$bank->nama_bank}' (".$questions->count().' butir soal) berhasil diacak nomor urutnya.');
     }
 
     public function resetUrutanSoal(BankSoal $bank)
     {
         Question::where('bank_soal_id', $bank->id)->update(['urutan' => 0]);
+
         return back()->with('success', "Urutan nomor butir soal pada paket '{$bank->nama_bank}' berhasil direset ke standar.");
     }
 
@@ -152,7 +154,7 @@ class BankSoalController extends Controller
         $action = $request->input('action_type');
         $ids = $request->input('selected_ids', []);
 
-        if (empty($ids) || !is_array($ids)) {
+        if (empty($ids) || ! is_array($ids)) {
             return back()->with('error', 'Pilih minimal satu butir soal untuk melakukan aksi massal.');
         }
 
@@ -165,13 +167,14 @@ class BankSoalController extends Controller
             $uploadDir = public_path('assets/img/soal');
             foreach ($questions as $q) {
                 foreach (['img_pertanyaan', 'img_a', 'img_b', 'img_c', 'img_d', 'img_e'] as $field) {
-                    if (!empty($q->$field) && File::exists($uploadDir . '/' . $q->$field)) {
-                        File::delete($uploadDir . '/' . $q->$field);
+                    if (! empty($q->$field) && File::exists($uploadDir.'/'.$q->$field)) {
+                        File::delete($uploadDir.'/'.$q->$field);
                     }
                 }
                 $q->delete();
             }
-            return back()->with('success', count($questions) . ' butir soal terpilih berhasil dihapus.');
+
+            return back()->with('success', count($questions).' butir soal terpilih berhasil dihapus.');
         }
 
         if ($action === 'acak') {
@@ -183,7 +186,7 @@ class BankSoalController extends Controller
             $grouped = $questions->groupBy('bank_soal_id');
             foreach ($grouped as $bankId => $qGroup) {
                 $count = $qGroup->count();
-                $currentOrders = $qGroup->pluck('urutan')->map(fn($u) => (int)$u)->toArray();
+                $currentOrders = $qGroup->pluck('urutan')->map(fn ($u) => (int) $u)->toArray();
                 if (count(array_filter($currentOrders)) < $count) {
                     $shuffledOrders = range(1, $count);
                 } else {
@@ -196,13 +199,13 @@ class BankSoalController extends Controller
                 }
             }
 
-            return back()->with('success', count($questions) . ' butir soal terpilih berhasil diacak nomor urutannya.');
+            return back()->with('success', count($questions).' butir soal terpilih berhasil diacak nomor urutannya.');
         }
 
         if ($action === 'move') {
             $targetBankId = $request->input('target_bank_id');
             $targetBank = BankSoal::find($targetBankId);
-            if (!$targetBank) {
+            if (! $targetBank) {
                 return back()->with('error', 'Paket Bank Soal tujuan pemindahan tidak valid.');
             }
 
@@ -217,7 +220,7 @@ class BankSoalController extends Controller
                 ]);
             }
 
-            return back()->with('success', count($questions) . ' butir soal berhasil dipindahkan ke paket "' . $targetBank->nama_bank . '".');
+            return back()->with('success', count($questions).' butir soal berhasil dipindahkan ke paket "'.$targetBank->nama_bank.'".');
         }
 
         return back()->with('error', 'Aksi massal tidak dikenali.');
@@ -235,12 +238,12 @@ class BankSoalController extends Controller
             'pil_e' => 'nullable|string',
             'kunci_jawaban' => 'required|in:A,B,C,D,E,a,b,c,d,e',
             'urutan' => 'nullable|integer',
-            'img_pertanyaan' => 'nullable|image|max:3072',
-            'img_a' => 'nullable|image|max:2048',
-            'img_b' => 'nullable|image|max:2048',
-            'img_c' => 'nullable|image|max:2048',
-            'img_d' => 'nullable|image|max:2048',
-            'img_e' => 'nullable|image|max:2048',
+            'img_pertanyaan' => 'nullable|image|max:10240',
+            'img_a' => 'nullable|image|max:10240',
+            'img_b' => 'nullable|image|max:10240',
+            'img_c' => 'nullable|image|max:10240',
+            'img_d' => 'nullable|image|max:10240',
+            'img_e' => 'nullable|image|max:10240',
         ]);
 
         $bank = BankSoal::findOrFail($request->input('bank_soal_id'));
@@ -252,10 +255,10 @@ class BankSoalController extends Controller
         $data['kelas'] = $bank->kelas_rilis;
 
         $maxUrutan = Question::where('bank_soal_id', $bank->id)->max('urutan') ?: 0;
-        $data['urutan'] = $request->filled('urutan') ? (int)$request->input('urutan') : ($maxUrutan + 1);
+        $data['urutan'] = $request->filled('urutan') ? (int) $request->input('urutan') : ($maxUrutan + 1);
 
         $uploadDir = public_path('assets/img/soal');
-        if (!File::isDirectory($uploadDir)) {
+        if (! File::isDirectory($uploadDir)) {
             File::makeDirectory($uploadDir, 0755, true);
         }
 
@@ -283,19 +286,19 @@ class BankSoalController extends Controller
             'kunci_jawaban' => 'required|in:A,B,C,D,E,a,b,c,d,e',
             'bank_soal_id' => 'nullable|exists:bank_soal,id',
             'urutan' => 'nullable|integer',
-            'img_pertanyaan' => 'nullable|image|max:3072',
-            'img_a' => 'nullable|image|max:2048',
-            'img_b' => 'nullable|image|max:2048',
-            'img_c' => 'nullable|image|max:2048',
-            'img_d' => 'nullable|image|max:2048',
-            'img_e' => 'nullable|image|max:2048',
+            'img_pertanyaan' => 'nullable|image|max:10240',
+            'img_a' => 'nullable|image|max:10240',
+            'img_b' => 'nullable|image|max:10240',
+            'img_c' => 'nullable|image|max:10240',
+            'img_d' => 'nullable|image|max:10240',
+            'img_e' => 'nullable|image|max:10240',
         ]);
 
         $data = $request->only(['pertanyaan', 'pil_a', 'pil_b', 'pil_c', 'pil_d', 'pil_e']);
         $data['kunci_jawaban'] = strtoupper($request->input('kunci_jawaban'));
 
         if ($request->filled('urutan')) {
-            $data['urutan'] = (int)$request->input('urutan');
+            $data['urutan'] = (int) $request->input('urutan');
         }
 
         if ($request->filled('bank_soal_id')) {
@@ -308,23 +311,23 @@ class BankSoalController extends Controller
         }
 
         $uploadDir = public_path('assets/img/soal');
-        if (!File::isDirectory($uploadDir)) {
+        if (! File::isDirectory($uploadDir)) {
             File::makeDirectory($uploadDir, 0755, true);
         }
 
         foreach (['img_pertanyaan', 'img_a', 'img_b', 'img_c', 'img_d', 'img_e'] as $field) {
             // Hapus gambar jika checkbox hapus dicentang
-            if ($request->boolean('delete_' . $field)) {
-                if (!empty($question->$field) && File::exists($uploadDir . '/' . $question->$field)) {
-                    File::delete($uploadDir . '/' . $question->$field);
+            if ($request->boolean('delete_'.$field)) {
+                if (! empty($question->$field) && File::exists($uploadDir.'/'.$question->$field)) {
+                    File::delete($uploadDir.'/'.$question->$field);
                 }
                 $data[$field] = null;
             }
 
             // Ganti file gambar baru jika diupload
             if ($request->hasFile($field)) {
-                if (!empty($question->$field) && File::exists($uploadDir . '/' . $question->$field)) {
-                    File::delete($uploadDir . '/' . $question->$field);
+                if (! empty($question->$field) && File::exists($uploadDir.'/'.$question->$field)) {
+                    File::delete($uploadDir.'/'.$question->$field);
                 }
                 $filename = ImageOptimizerService::uploadAndConvertToWebp($request->file($field), $uploadDir, 1600, 82, 'soal_');
                 $data[$field] = $filename;
@@ -340,8 +343,8 @@ class BankSoalController extends Controller
     {
         $uploadDir = public_path('assets/img/soal');
         foreach (['img_pertanyaan', 'img_a', 'img_b', 'img_c', 'img_d', 'img_e'] as $field) {
-            if (!empty($question->$field) && File::exists($uploadDir . '/' . $question->$field)) {
-                File::delete($uploadDir . '/' . $question->$field);
+            if (! empty($question->$field) && File::exists($uploadDir.'/'.$question->$field)) {
+                File::delete($uploadDir.'/'.$question->$field);
             }
         }
 
@@ -362,4 +365,3 @@ class BankSoalController extends Controller
         return PdfService::exportBankSoalPdf($bank->id, $withKunci);
     }
 }
-

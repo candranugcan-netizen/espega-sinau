@@ -45,6 +45,10 @@ Boost provides your agent 15+ tools and skills that help agents build Laravel ap
 
 Lampiran administrasi siswa disimpan pada disk privat Laravel dan hanya dapat diunduh oleh administrator yang masuk. Unggahan menerima PDF dan gambar hingga 20 MB. PDF dioptimasi oleh paket `mostafaznv/pdf-optimizer`, yang tetap membutuhkan Ghostscript 9 atau 10 pada server; tambahkan Ghostscript ke `PATH` atau atur `GHOSTSCRIPT_BINARY`. Gambar memerlukan PHP GD dengan dukungan WebP. Unggahan ditolak jika kompresi tidak dapat dijalankan.
 
+## Batas Upload di Server
+
+Gambar dapat diunggah hingga 10 MB per file. `.user.ini` menetapkan `upload_max_filesize` 25 MB dan `post_max_size` 80 MB untuk PHP-FPM; setelah mengubahnya, muat ulang PHP-FPM. Pada Nginx, tambahkan `client_max_body_size 80m;` di blok `server` situs dan muat ulang Nginx, karena batas ini tidak dapat diatur oleh Laravel atau `.user.ini`. Jika penyedia hosting mengabaikan `.user.ini`, atur nilai PHP tersebut di konfigurasi PHP-FPM atau panel hosting.
+
 ## Contributing
 
 Thank you for considering contributing to the Laravel framework! The contribution guide can be found in the [Laravel documentation](https://laravel.com/docs/contributions).

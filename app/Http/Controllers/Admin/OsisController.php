@@ -188,7 +188,7 @@ class OsisController extends Controller
             'slogan' => 'nullable|string|max:200',
             'visi' => 'nullable|string',
             'misi' => 'nullable|string',
-            'foto' => 'nullable|image|mimes:jpeg,png,jpg,webp|max:5120',
+            'foto' => 'nullable|image|mimes:jpeg,png,jpg,webp|max:10240',
         ]);
 
         $fotoPath = null;
@@ -226,7 +226,7 @@ class OsisController extends Controller
             'slogan' => 'nullable|string|max:200',
             'visi' => 'nullable|string',
             'misi' => 'nullable|string',
-            'foto' => 'nullable|image|mimes:jpeg,png,jpg,webp|max:5120',
+            'foto' => 'nullable|image|mimes:jpeg,png,jpg,webp|max:10240',
         ]);
 
         $fotoPath = $candidate->foto;

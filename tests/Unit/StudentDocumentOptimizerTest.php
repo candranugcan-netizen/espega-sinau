@@ -2,6 +2,7 @@
 
 namespace Tests\Unit;
 
+use App\Models\StudentDocumentType;
 use App\Models\User;
 use App\Services\StudentDocumentOptimizer;
 use Illuminate\Http\UploadedFile;
@@ -15,12 +16,13 @@ class StudentDocumentOptimizerTest extends TestCase
         Storage::fake('local');
         $student = new User;
         $student->setAttribute('id', 42);
+        $documentType = new StudentDocumentType(['name' => 'Identitas']);
         $file = UploadedFile::fake()->createWithContent(
             'document.png',
             base64_decode('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+/lS8AAAAASUVORK5CYII=')
         );
 
-        $result = (new StudentDocumentOptimizer)->store($file, $student);
+        $result = (new StudentDocumentOptimizer)->store($file, $student, $documentType);
 
         $this->assertTrue(Storage::disk('local')->exists($result['path']));
         $this->assertStringStartsWith('image/', $result['mime_type']);
@@ -34,10 +36,11 @@ class StudentDocumentOptimizerTest extends TestCase
 
         $student = new User;
         $student->setAttribute('id', 42);
+        $documentType = new StudentDocumentType(['name' => 'Identitas']);
         $content = "%PDF-1.4\n1 0 obj\n<< /Type /Catalog >>\nendobj\n%%EOF";
         $file = UploadedFile::fake()->createWithContent('document.pdf', $content);
 
-        $result = (new StudentDocumentOptimizer)->store($file, $student);
+        $result = (new StudentDocumentOptimizer)->store($file, $student, $documentType);
 
         $this->assertTrue(Storage::disk('local')->exists($result['path']));
         $this->assertSame($content, Storage::disk('local')->get($result['path']));

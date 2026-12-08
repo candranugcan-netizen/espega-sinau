@@ -114,7 +114,7 @@ class StudentAdministrationController extends Controller
 
         $validated = $request->validate([
             'document_type_id' => 'required|exists:student_document_types,id',
-            'file' => 'required|file|mimes:pdf,jpg,jpeg,png,webp|max:2048',
+            'file' => 'required|file|mimes:pdf,jpg,jpeg,png,webp|max:20480',
         ]);
         $documentType = StudentDocumentType::where('is_active', true)->findOrFail($validated['document_type_id']);
 

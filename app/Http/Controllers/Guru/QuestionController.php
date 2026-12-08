@@ -41,12 +41,12 @@ class QuestionController extends Controller
             'pil_d' => 'nullable|string',
             'pil_e' => 'nullable|string',
             'kunci_jawaban' => 'required|in:A,B,C,D,E,a,b,c,d,e',
-            'img_pertanyaan' => 'nullable|image|max:3072',
-            'img_a' => 'nullable|image|max:2048',
-            'img_b' => 'nullable|image|max:2048',
-            'img_c' => 'nullable|image|max:2048',
-            'img_d' => 'nullable|image|max:2048',
-            'img_e' => 'nullable|image|max:2048',
+            'img_pertanyaan' => 'nullable|image|max:10240',
+            'img_a' => 'nullable|image|max:10240',
+            'img_b' => 'nullable|image|max:10240',
+            'img_c' => 'nullable|image|max:10240',
+            'img_d' => 'nullable|image|max:10240',
+            'img_e' => 'nullable|image|max:10240',
         ]);
 
         $data = $request->only(['pertanyaan', 'pil_a', 'pil_b', 'pil_c', 'pil_d', 'pil_e']);
@@ -60,7 +60,7 @@ class QuestionController extends Controller
 
         // Upload gambar pertanyaan dan setiap pilihan
         $uploadDir = public_path('assets/img/soal');
-        if (!File::isDirectory($uploadDir)) {
+        if (! File::isDirectory($uploadDir)) {
             File::makeDirectory($uploadDir, 0755, true);
         }
 
@@ -92,39 +92,39 @@ class QuestionController extends Controller
             'pil_e' => 'nullable|string',
             'kunci_jawaban' => 'required|in:A,B,C,D,E,a,b,c,d,e',
             'urutan' => 'nullable|integer',
-            'img_pertanyaan' => 'nullable|image|max:3072',
-            'img_a' => 'nullable|image|max:2048',
-            'img_b' => 'nullable|image|max:2048',
-            'img_c' => 'nullable|image|max:2048',
-            'img_d' => 'nullable|image|max:2048',
-            'img_e' => 'nullable|image|max:2048',
+            'img_pertanyaan' => 'nullable|image|max:10240',
+            'img_a' => 'nullable|image|max:10240',
+            'img_b' => 'nullable|image|max:10240',
+            'img_c' => 'nullable|image|max:10240',
+            'img_d' => 'nullable|image|max:10240',
+            'img_e' => 'nullable|image|max:10240',
         ]);
 
         $data = $request->only(['pertanyaan', 'pil_a', 'pil_b', 'pil_c', 'pil_d', 'pil_e']);
         $data['kunci_jawaban'] = strtoupper($request->input('kunci_jawaban'));
 
         if ($request->filled('urutan')) {
-            $data['urutan'] = (int)$request->input('urutan');
+            $data['urutan'] = (int) $request->input('urutan');
         }
 
         $uploadDir = public_path('assets/img/soal');
-        if (!File::isDirectory($uploadDir)) {
+        if (! File::isDirectory($uploadDir)) {
             File::makeDirectory($uploadDir, 0755, true);
         }
 
         foreach (['img_pertanyaan', 'img_a', 'img_b', 'img_c', 'img_d', 'img_e'] as $field) {
             // Hapus gambar jika checkbox hapus dicentang
-            if ($request->boolean('delete_' . $field)) {
-                if (!empty($question->$field) && File::exists($uploadDir . '/' . $question->$field)) {
-                    File::delete($uploadDir . '/' . $question->$field);
+            if ($request->boolean('delete_'.$field)) {
+                if (! empty($question->$field) && File::exists($uploadDir.'/'.$question->$field)) {
+                    File::delete($uploadDir.'/'.$question->$field);
                 }
                 $data[$field] = null;
             }
 
             // Ganti dengan file baru jika diupload
             if ($request->hasFile($field)) {
-                if (!empty($question->$field) && File::exists($uploadDir . '/' . $question->$field)) {
-                    File::delete($uploadDir . '/' . $question->$field);
+                if (! empty($question->$field) && File::exists($uploadDir.'/'.$question->$field)) {
+                    File::delete($uploadDir.'/'.$question->$field);
                 }
                 $filename = ImageOptimizerService::uploadAndConvertToWebp($request->file($field), $uploadDir, 1600, 82, 'soal_');
                 $data[$field] = $filename;
@@ -148,9 +148,10 @@ class QuestionController extends Controller
 
         try {
             $count = ExcelService::importSoal($bank->id, $request->file('file_excel'));
+
             return redirect()->route('guru.questions.index', $bank)->with('success', "$count butir soal berhasil diimpor dari file Excel.");
         } catch (\Exception $e) {
-            return redirect()->route('guru.questions.index', $bank)->with('error', "Gagal mengimpor soal: " . $e->getMessage());
+            return redirect()->route('guru.questions.index', $bank)->with('error', 'Gagal mengimpor soal: '.$e->getMessage());
         }
     }
 
@@ -170,6 +171,7 @@ class QuestionController extends Controller
         }
 
         $withKunci = $request->boolean('with_kunci', true);
+
         return PdfService::exportBankSoalPdf($bank->id, $withKunci);
     }
 
@@ -187,7 +189,7 @@ class QuestionController extends Controller
         $action = $request->input('action_type');
         $ids = $request->input('selected_ids', []);
 
-        if (empty($ids) || !is_array($ids)) {
+        if (empty($ids) || ! is_array($ids)) {
             return redirect()->route('guru.questions.index', $bank)->with('error', 'Pilih minimal satu soal untuk melakukan aksi massal.');
         }
 
@@ -197,13 +199,14 @@ class QuestionController extends Controller
             $uploadDir = public_path('assets/img/soal');
             foreach ($questions as $q) {
                 foreach (['img_pertanyaan', 'img_a', 'img_b', 'img_c', 'img_d', 'img_e'] as $field) {
-                    if (!empty($q->$field) && File::exists($uploadDir . '/' . $q->$field)) {
-                        File::delete($uploadDir . '/' . $q->$field);
+                    if (! empty($q->$field) && File::exists($uploadDir.'/'.$q->$field)) {
+                        File::delete($uploadDir.'/'.$q->$field);
                     }
                 }
                 $q->delete();
             }
-            return redirect()->route('guru.questions.index', $bank)->with('success', count($questions) . ' butir soal berhasil dihapus.');
+
+            return redirect()->route('guru.questions.index', $bank)->with('success', count($questions).' butir soal berhasil dihapus.');
         }
 
         if ($action === 'acak') {
@@ -219,7 +222,7 @@ class QuestionController extends Controller
                 $q->update(['urutan' => $shuffledOrders[$idx]]);
             }
 
-            return redirect()->route('guru.questions.index', $bank)->with('success', count($questions) . ' butir soal terpilih berhasil diacak urutannya.');
+            return redirect()->route('guru.questions.index', $bank)->with('success', count($questions).' butir soal terpilih berhasil diacak urutannya.');
         }
 
         return redirect()->route('guru.questions.index', $bank)->with('error', 'Aksi massal tidak dikenali.');
@@ -243,7 +246,7 @@ class QuestionController extends Controller
             $q->update(['urutan' => $orders[$idx]]);
         }
 
-        return redirect()->route('guru.questions.index', $bank)->with('success', "Seluruh butir soal (" . $questions->count() . " soal) berhasil diacak.");
+        return redirect()->route('guru.questions.index', $bank)->with('success', 'Seluruh butir soal ('.$questions->count().' soal) berhasil diacak.');
     }
 
     public function resetUrutan(BankSoal $bank)
@@ -266,12 +269,13 @@ class QuestionController extends Controller
 
         $uploadDir = public_path('assets/img/soal');
         foreach (['img_pertanyaan', 'img_a', 'img_b', 'img_c', 'img_d', 'img_e'] as $field) {
-            if (!empty($question->$field) && File::exists($uploadDir . '/' . $question->$field)) {
-                File::delete($uploadDir . '/' . $question->$field);
+            if (! empty($question->$field) && File::exists($uploadDir.'/'.$question->$field)) {
+                File::delete($uploadDir.'/'.$question->$field);
             }
         }
 
         $question->delete();
+
         return redirect()->route('guru.questions.index', $bank)->with('success', 'Butir soal berhasil dihapus.');
     }
 }

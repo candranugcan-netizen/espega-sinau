@@ -20,10 +20,10 @@ class BeritaController extends Controller
             $q = $request->input('q');
             $query->where(function ($sq) use ($q) {
                 $sq->where('judul', 'LIKE', "%$q%")
-                   ->orWhere('konten', 'LIKE', "%$q%")
-                   ->orWhereHas('user', function ($uq) use ($q) {
-                       $uq->where('nama_lengkap', 'LIKE', "%$q%");
-                   });
+                    ->orWhere('konten', 'LIKE', "%$q%")
+                    ->orWhereHas('user', function ($uq) use ($q) {
+                        $uq->where('nama_lengkap', 'LIKE', "%$q%");
+                    });
             });
         }
 
@@ -69,7 +69,7 @@ class BeritaController extends Controller
             'konten' => 'required|string',
             'tanggal' => 'required|date',
             'academic_year_id' => 'nullable|exists:academic_years,id',
-            'gambar' => 'nullable|image|mimes:jpeg,png,jpg,webp|max:3072',
+            'gambar' => 'nullable|image|mimes:jpeg,png,jpg,webp|max:10240',
             'tampil_di_web' => 'nullable|boolean',
         ]);
 
@@ -80,7 +80,7 @@ class BeritaController extends Controller
         if ($request->hasFile('gambar')) {
             $dest = public_path('uploads/berita');
             $filename = ImageOptimizerService::uploadAndConvertToWebp($request->file('gambar'), $dest, 1600, 82, 'berita_');
-            $gambarPath = 'uploads/berita/' . $filename;
+            $gambarPath = 'uploads/berita/'.$filename;
         }
 
         $berita = Berita::create([
@@ -106,7 +106,7 @@ class BeritaController extends Controller
             'konten' => 'required|string',
             'tanggal' => 'required|date',
             'academic_year_id' => 'nullable|exists:academic_years,id',
-            'gambar' => 'nullable|image|mimes:jpeg,png,jpg,webp|max:5120',
+            'gambar' => 'nullable|image|mimes:jpeg,png,jpg,webp|max:10240',
         ]);
 
         $gambarPath = $berita->gambar;
@@ -118,7 +118,7 @@ class BeritaController extends Controller
 
             $dest = public_path('uploads/berita');
             $filename = ImageOptimizerService::uploadAndConvertToWebp($request->file('gambar'), $dest, 1600, 82, 'berita_');
-            $gambarPath = 'uploads/berita/' . $filename;
+            $gambarPath = 'uploads/berita/'.$filename;
         }
 
         $berita->update([
@@ -137,10 +137,11 @@ class BeritaController extends Controller
 
     public function toggleWeb(Berita $berita)
     {
-        $newStatus = !$berita->tampil_di_web;
+        $newStatus = ! $berita->tampil_di_web;
         $berita->update(['tampil_di_web' => $newStatus]);
 
-        $msg = $newStatus ? "Berita sekarang TAMPIL di website utama." : "Berita DIHAPUS dari tampilan website utama (arsip internal).";
+        $msg = $newStatus ? 'Berita sekarang TAMPIL di website utama.' : 'Berita DIHAPUS dari tampilan website utama (arsip internal).';
+
         return back()->with('success', $msg);
     }
 
@@ -156,4 +157,3 @@ class BeritaController extends Controller
         return back()->with('success', "Berita '{$judul}' berhasil dihapus.");
     }
 }
-

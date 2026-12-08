@@ -21,7 +21,7 @@ class BeritaController extends Controller
             $q = $request->input('q');
             $query->where(function ($sq) use ($q) {
                 $sq->where('judul', 'LIKE', "%$q%")
-                   ->orWhere('konten', 'LIKE', "%$q%");
+                    ->orWhere('konten', 'LIKE', "%$q%");
             });
         }
 
@@ -63,7 +63,7 @@ class BeritaController extends Controller
             'konten' => 'required|string',
             'tanggal' => 'required|date',
             'academic_year_id' => 'nullable|exists:academic_years,id',
-            'gambar' => 'nullable|image|mimes:jpeg,png,jpg,webp|max:3072',
+            'gambar' => 'nullable|image|mimes:jpeg,png,jpg,webp|max:10240',
         ]);
 
         $activeYear = AcademicYear::getActive();
@@ -73,7 +73,7 @@ class BeritaController extends Controller
         if ($request->hasFile('gambar')) {
             $dest = public_path('uploads/berita');
             $filename = ImageOptimizerService::uploadAndConvertToWebp($request->file('gambar'), $dest, 1600, 82, 'jurnal_');
-            $gambarPath = 'uploads/berita/' . $filename;
+            $gambarPath = 'uploads/berita/'.$filename;
         }
 
         $berita = Berita::create([
@@ -93,7 +93,7 @@ class BeritaController extends Controller
 
     public function update(Request $request, Berita $berita)
     {
-        if ($berita->user_id !== auth()->id() && !auth()->user()->isAdmin()) {
+        if ($berita->user_id !== auth()->id() && ! auth()->user()->isAdmin()) {
             abort(403);
         }
 
@@ -103,7 +103,7 @@ class BeritaController extends Controller
             'konten' => 'required|string',
             'tanggal' => 'required|date',
             'academic_year_id' => 'nullable|exists:academic_years,id',
-            'gambar' => 'nullable|image|mimes:jpeg,png,jpg,webp|max:5120',
+            'gambar' => 'nullable|image|mimes:jpeg,png,jpg,webp|max:10240',
         ]);
 
         $gambarPath = $berita->gambar;
@@ -114,7 +114,7 @@ class BeritaController extends Controller
 
             $dest = public_path('uploads/berita');
             $filename = ImageOptimizerService::uploadAndConvertToWebp($request->file('gambar'), $dest, 1600, 82, 'jurnal_');
-            $gambarPath = 'uploads/berita/' . $filename;
+            $gambarPath = 'uploads/berita/'.$filename;
         }
 
         $berita->update([
@@ -128,25 +128,26 @@ class BeritaController extends Controller
             'tampil_di_web' => $request->boolean('tampil_di_web'),
         ]);
 
-        return back()->with('success', "Data jurnal berhasil diperbarui.");
+        return back()->with('success', 'Data jurnal berhasil diperbarui.');
     }
 
     public function toggleWeb(Berita $berita)
     {
-        if ($berita->user_id !== auth()->id() && !auth()->user()->isAdmin()) {
+        if ($berita->user_id !== auth()->id() && ! auth()->user()->isAdmin()) {
             abort(403);
         }
 
-        $newStatus = !$berita->tampil_di_web;
+        $newStatus = ! $berita->tampil_di_web;
         $berita->update(['tampil_di_web' => $newStatus]);
 
-        $msg = $newStatus ? "Catatan ini sekarang DITAMPILKAN di website utama sekolah." : "Catatan ini sekarang DIUBAH menjadi catatan internal (tidak tampil di website).";
+        $msg = $newStatus ? 'Catatan ini sekarang DITAMPILKAN di website utama sekolah.' : 'Catatan ini sekarang DIUBAH menjadi catatan internal (tidak tampil di website).';
+
         return back()->with('success', $msg);
     }
 
     public function destroy(Berita $berita)
     {
-        if ($berita->user_id !== auth()->id() && !auth()->user()->isAdmin()) {
+        if ($berita->user_id !== auth()->id() && ! auth()->user()->isAdmin()) {
             abort(403);
         }
 
@@ -156,7 +157,6 @@ class BeritaController extends Controller
 
         $berita->delete();
 
-        return back()->with('success', "Catatan berhasil dihapus.");
+        return back()->with('success', 'Catatan berhasil dihapus.');
     }
 }
-
