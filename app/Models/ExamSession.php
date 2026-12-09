@@ -40,6 +40,13 @@ class ExamSession extends Model
         return $this->hasMany(ExamAnswer::class, 'session_id');
     }
 
+    public function answeredAnswers(): HasMany
+    {
+        return $this->answers()
+            ->whereNotNull('jawaban_siswa')
+            ->where('jawaban_siswa', '<>', '');
+    }
+
     /**
      * Hitung skor dan selesaikan ujian
      */

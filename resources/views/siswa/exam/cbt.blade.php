@@ -270,8 +270,29 @@
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json', 'X-CSRF-TOKEN': csrfToken },
                 body: JSON.stringify({ sisa_waktu: remainingSeconds })
-            });
-        }, 15000);
+            })
+            .then(response => response.json())
+            .then(data => {
+                if (data.status !== 'completed' || isExamFinished) return;
+
+                isExamFinished = true;
+                clearInterval(timerInterval);
+                clearInterval(heartbeatInterval);
+
+                Swal.fire({
+                    icon: 'info',
+                    title: 'Ujian Telah Dikumpulkan',
+                    text: data.message,
+                    confirmButtonText: 'Kembali ke Beranda',
+                    confirmButtonColor: '#0c83ce',
+                    allowOutsideClick: false,
+                    allowEscapeKey: false
+                }).then(() => {
+                    window.location.href = data.redirect;
+                });
+            })
+            .catch(() => {});
+        }, 5000);
     }
 
     function updateTimerDisplay() {

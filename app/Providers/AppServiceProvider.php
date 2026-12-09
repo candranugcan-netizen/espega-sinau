@@ -2,6 +2,22 @@
 
 namespace App\Providers;
 
+use App\Models\AcademicYear;
+use App\Models\BankSoal;
+use App\Models\Berita;
+use App\Models\Exam;
+use App\Models\Role;
+use App\Models\Rombel;
+use App\Models\StudentClassHistory;
+use App\Models\Subject;
+use App\Models\User;
+use Illuminate\Database\Schema\Blueprint;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\File;
+use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Schema;
+use Illuminate\Support\Facades\URL;
+use Illuminate\Support\Facades\View;
 use Illuminate\Support\ServiceProvider;
 
 class AppServiceProvider extends ServiceProvider
@@ -19,33 +35,37 @@ class AppServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
+        if (app()->isProduction()) {
+            URL::forceScheme('https');
+        }
+
         try {
             // Sinkronisasi logo resmi SMPN 3 Ngawen ke folder public
             $uploadedLogo = 'C:/Users/PC-ESPEGA CANDRA/.gemini/antigravity/brain/a1c0231b-f73a-4f48-848f-82565028b109/.user_uploaded/media_1794463450830_9c7c4028.jpg';
             $publicImgDir = public_path('assets/img');
-            $logoTarget = $publicImgDir . '/logo-espega.png';
-            if (!\Illuminate\Support\Facades\File::exists($logoTarget) && \Illuminate\Support\Facades\File::exists($uploadedLogo)) {
-                if (!\Illuminate\Support\Facades\File::isDirectory($publicImgDir)) {
-                    \Illuminate\Support\Facades\File::makeDirectory($publicImgDir, 0755, true);
+            $logoTarget = $publicImgDir.'/logo-espega.png';
+            if (! File::exists($logoTarget) && File::exists($uploadedLogo)) {
+                if (! File::isDirectory($publicImgDir)) {
+                    File::makeDirectory($publicImgDir, 0755, true);
                 }
-                \Illuminate\Support\Facades\File::copy($uploadedLogo, $logoTarget);
+                File::copy($uploadedLogo, $logoTarget);
             }
 
-            if (\Illuminate\Support\Facades\Schema::hasTable('exam_sessions') && !\Illuminate\Support\Facades\Schema::hasColumn('exam_sessions', 'jumlah_blokir')) {
-                \Illuminate\Support\Facades\Schema::table('exam_sessions', function (\Illuminate\Database\Schema\Blueprint $table) {
+            if (Schema::hasTable('exam_sessions') && ! Schema::hasColumn('exam_sessions', 'jumlah_blokir')) {
+                Schema::table('exam_sessions', function (Blueprint $table) {
                     $table->unsignedInteger('jumlah_blokir')->default(0)->after('status_siswa');
                 });
             }
 
-            if (\Illuminate\Support\Facades\Schema::hasTable('exams') && !\Illuminate\Support\Facades\Schema::hasColumn('exams', 'bank_soal_id')) {
-                \Illuminate\Support\Facades\Schema::table('exams', function (\Illuminate\Database\Schema\Blueprint $table) {
+            if (Schema::hasTable('exams') && ! Schema::hasColumn('exams', 'bank_soal_id')) {
+                Schema::table('exams', function (Blueprint $table) {
                     $table->unsignedBigInteger('bank_soal_id')->nullable()->after('subject_id');
                 });
             }
 
             // 1. Skema Tabel Academic Years (Tahun Ajaran)
-            if (!\Illuminate\Support\Facades\Schema::hasTable('academic_years')) {
-                \Illuminate\Support\Facades\Schema::create('academic_years', function (\Illuminate\Database\Schema\Blueprint $table) {
+            if (! Schema::hasTable('academic_years')) {
+                Schema::create('academic_years', function (Blueprint $table) {
                     $table->id();
                     $table->string('nama', 50); // e.g. "2026/2027"
                     $table->string('semester', 20)->default('ganjil'); // 'ganjil' | 'genap'
@@ -58,8 +78,8 @@ class AppServiceProvider extends ServiceProvider
             }
 
             // 2. Skema Tabel Student Class Histories (Rekam Jejak Kenaikan Kelas & Alumni)
-            if (!\Illuminate\Support\Facades\Schema::hasTable('student_class_histories')) {
-                \Illuminate\Support\Facades\Schema::create('student_class_histories', function (\Illuminate\Database\Schema\Blueprint $table) {
+            if (! Schema::hasTable('student_class_histories')) {
+                Schema::create('student_class_histories', function (Blueprint $table) {
                     $table->id();
                     $table->unsignedBigInteger('user_id')->index();
                     $table->unsignedBigInteger('academic_year_id')->index();
@@ -71,71 +91,71 @@ class AppServiceProvider extends ServiceProvider
             }
 
             // 3. Tambahkan kolom pendukung SIAKAD di tabel users
-            if (\Illuminate\Support\Facades\Schema::hasTable('users')) {
-                \Illuminate\Support\Facades\Schema::table('users', function (\Illuminate\Database\Schema\Blueprint $table) {
-                    if (!\Illuminate\Support\Facades\Schema::hasColumn('users', 'nip')) {
+            if (Schema::hasTable('users')) {
+                Schema::table('users', function (Blueprint $table) {
+                    if (! Schema::hasColumn('users', 'nip')) {
                         $table->string('nip', 50)->nullable()->after('nama_lengkap');
                     }
-                    if (!\Illuminate\Support\Facades\Schema::hasColumn('users', 'nisn')) {
+                    if (! Schema::hasColumn('users', 'nisn')) {
                         $table->string('nisn', 30)->nullable()->after('kelas');
                     }
-                    if (!\Illuminate\Support\Facades\Schema::hasColumn('users', 'nis')) {
+                    if (! Schema::hasColumn('users', 'nis')) {
                         $table->string('nis', 30)->nullable()->after('nisn');
                     }
-                    if (!\Illuminate\Support\Facades\Schema::hasColumn('users', 'jenis_kelamin')) {
+                    if (! Schema::hasColumn('users', 'jenis_kelamin')) {
                         $table->enum('jenis_kelamin', ['L', 'P'])->nullable()->after('nis');
                     }
-                    if (!\Illuminate\Support\Facades\Schema::hasColumn('users', 'status_siswa')) {
+                    if (! Schema::hasColumn('users', 'status_siswa')) {
                         $table->string('status_siswa', 30)->default('aktif')->after('jenis_kelamin');
                     }
-                    if (!\Illuminate\Support\Facades\Schema::hasColumn('users', 'academic_year_id')) {
+                    if (! Schema::hasColumn('users', 'academic_year_id')) {
                         $table->unsignedBigInteger('academic_year_id')->nullable()->after('status_siswa');
                     }
-                    if (!\Illuminate\Support\Facades\Schema::hasColumn('users', 'tahun_masuk_id')) {
+                    if (! Schema::hasColumn('users', 'tahun_masuk_id')) {
                         $table->unsignedBigInteger('tahun_masuk_id')->nullable()->after('academic_year_id');
                     }
-                    if (!\Illuminate\Support\Facades\Schema::hasColumn('users', 'tahun_lulus_id')) {
+                    if (! Schema::hasColumn('users', 'tahun_lulus_id')) {
                         $table->unsignedBigInteger('tahun_lulus_id')->nullable()->after('tahun_masuk_id');
                     }
-                    if (!\Illuminate\Support\Facades\Schema::hasColumn('users', 'telepon')) {
+                    if (! Schema::hasColumn('users', 'telepon')) {
                         $table->string('telepon', 30)->nullable()->after('tahun_lulus_id');
                     }
-                    if (!\Illuminate\Support\Facades\Schema::hasColumn('users', 'alamat')) {
+                    if (! Schema::hasColumn('users', 'alamat')) {
                         $table->text('alamat')->nullable()->after('telepon');
                     }
                 });
 
                 // Auto-Hash seluruh password dalam database (Admin, Guru, Siswa) jika belum berupa Hash Bcrypt
-                $unhashedUsers = \App\Models\User::whereNotNull('password')
+                $unhashedUsers = User::whereNotNull('password')
                     ->where('password', '!=', '')
                     ->where(function ($q) {
                         $q->where('password', 'not like', '$2y$%')
-                          ->where('password', 'not like', '$2a$%')
-                          ->where('password', 'not like', '$argon%');
+                            ->where('password', 'not like', '$2a$%')
+                            ->where('password', 'not like', '$argon%');
                     })
                     ->get();
 
                 foreach ($unhashedUsers as $u) {
-                    \Illuminate\Support\Facades\DB::table('users')
+                    DB::table('users')
                         ->where('id', $u->id)
-                        ->update(['password' => \Illuminate\Support\Facades\Hash::make($u->password)]);
+                        ->update(['password' => Hash::make($u->password)]);
                 }
 
                 // Jika ada user yang password-nya masih null/kosong, isi dengan hash dari token atau username
-                $nullPasswordUsers = \App\Models\User::where(function ($q) {
+                $nullPasswordUsers = User::where(function ($q) {
                     $q->whereNull('password')->orWhere('password', '');
                 })->get();
 
                 foreach ($nullPasswordUsers as $u) {
-                    $secret = !empty($u->token) ? $u->token : ($u->username ?: '123456');
-                    \Illuminate\Support\Facades\DB::table('users')
+                    $secret = ! empty($u->token) ? $u->token : ($u->username ?: '123456');
+                    DB::table('users')
                         ->where('id', $u->id)
-                        ->update(['password' => \Illuminate\Support\Facades\Hash::make($secret)]);
+                        ->update(['password' => Hash::make($secret)]);
                 }
 
                 // Pulihkan akun siswa yang sempat terblokir akibat bug navigasi setelah selesai ujian
-                if (\Illuminate\Support\Facades\Schema::hasTable('exam_sessions')) {
-                    $accidentallyBlockedUsers = \App\Models\User::where('role_id', 3)
+                if (Schema::hasTable('exam_sessions')) {
+                    $accidentallyBlockedUsers = User::where('role_id', 3)
                         ->where('status_blokir', '1')
                         ->whereDoesntHave('examSessions', function ($q) {
                             $q->where('status_siswa', 'terblokir');
@@ -143,7 +163,7 @@ class AppServiceProvider extends ServiceProvider
                         ->get();
 
                     foreach ($accidentallyBlockedUsers as $abu) {
-                        \Illuminate\Support\Facades\DB::table('users')
+                        DB::table('users')
                             ->where('id', $abu->id)
                             ->update(['status_blokir' => '0']);
                     }
@@ -151,23 +171,23 @@ class AppServiceProvider extends ServiceProvider
             }
 
             // 4. Hubungkan Ujian & Bank Soal ke Tahun Ajaran
-            if (\Illuminate\Support\Facades\Schema::hasTable('exams') && !\Illuminate\Support\Facades\Schema::hasColumn('exams', 'academic_year_id')) {
-                \Illuminate\Support\Facades\Schema::table('exams', function (\Illuminate\Database\Schema\Blueprint $table) {
+            if (Schema::hasTable('exams') && ! Schema::hasColumn('exams', 'academic_year_id')) {
+                Schema::table('exams', function (Blueprint $table) {
                     $table->unsignedBigInteger('academic_year_id')->nullable()->after('id');
                 });
             }
 
-            if (\Illuminate\Support\Facades\Schema::hasTable('bank_soal') && !\Illuminate\Support\Facades\Schema::hasColumn('bank_soal', 'academic_year_id')) {
-                \Illuminate\Support\Facades\Schema::table('bank_soal', function (\Illuminate\Database\Schema\Blueprint $table) {
+            if (Schema::hasTable('bank_soal') && ! Schema::hasColumn('bank_soal', 'academic_year_id')) {
+                Schema::table('bank_soal', function (Blueprint $table) {
                     $table->unsignedBigInteger('academic_year_id')->nullable()->after('id');
                 });
             }
 
             // 5. Inisialisasi Tahun Ajaran Default jika belum ada data
-            if (\Illuminate\Support\Facades\Schema::hasTable('academic_years')) {
-                $activeAY = \App\Models\AcademicYear::where('is_active', true)->first();
-                if (!$activeAY) {
-                    $activeAY = \App\Models\AcademicYear::firstOrCreate(
+            if (Schema::hasTable('academic_years')) {
+                $activeAY = AcademicYear::where('is_active', true)->first();
+                if (! $activeAY) {
+                    $activeAY = AcademicYear::firstOrCreate(
                         ['nama' => '2026/2027', 'semester' => 'ganjil'],
                         [
                             'is_active' => true,
@@ -180,14 +200,14 @@ class AppServiceProvider extends ServiceProvider
                 }
 
                 // Sinkronkan data siswa lama yang belum terikat tahun ajaran
-                if (\Illuminate\Support\Facades\Schema::hasTable('users') && $activeAY) {
-                    \App\Models\User::where('role_id', 3)
+                if (Schema::hasTable('users') && $activeAY) {
+                    User::where('role_id', 3)
                         ->whereNull('academic_year_id')
                         ->update(['academic_year_id' => $activeAY->id, 'status_siswa' => 'aktif']);
 
                     // Buat initial class history jika belum pernah ada
-                    if (\Illuminate\Support\Facades\Schema::hasTable('student_class_histories')) {
-                        $studentsWithoutHistory = \App\Models\User::where('role_id', 3)
+                    if (Schema::hasTable('student_class_histories')) {
+                        $studentsWithoutHistory = User::where('role_id', 3)
                             ->whereNotNull('kelas')
                             ->where('kelas', '!=', '')
                             ->where('kelas', '!=', 'Alumni')
@@ -195,7 +215,7 @@ class AppServiceProvider extends ServiceProvider
                             ->get();
 
                         foreach ($studentsWithoutHistory as $stu) {
-                            \App\Models\StudentClassHistory::create([
+                            StudentClassHistory::create([
                                 'user_id' => $stu->id,
                                 'academic_year_id' => $activeAY->id,
                                 'kelas' => $stu->kelas,
@@ -207,20 +227,20 @@ class AppServiceProvider extends ServiceProvider
                 }
 
                 // Sinkronkan ujian & bank soal lama
-                if (\Illuminate\Support\Facades\Schema::hasTable('exams') && $activeAY) {
-                    \App\Models\Exam::whereNull('academic_year_id')->update(['academic_year_id' => $activeAY->id]);
+                if (Schema::hasTable('exams') && $activeAY) {
+                    Exam::whereNull('academic_year_id')->update(['academic_year_id' => $activeAY->id]);
                 }
-                if (\Illuminate\Support\Facades\Schema::hasTable('bank_soal') && $activeAY) {
-                    \App\Models\BankSoal::whereNull('academic_year_id')->update(['academic_year_id' => $activeAY->id]);
+                if (Schema::hasTable('bank_soal') && $activeAY) {
+                    BankSoal::whereNull('academic_year_id')->update(['academic_year_id' => $activeAY->id]);
                 }
 
                 // Bagikan data tahun ajaran aktif secara global ke seluruh Blade views
-                \Illuminate\Support\Facades\View::share('activeAcademicYear', $activeAY);
+                View::share('activeAcademicYear', $activeAY);
             }
 
             // 6. Skema Tabel Berita Harian & Buku Harian Guru
-            if (!\Illuminate\Support\Facades\Schema::hasTable('berita')) {
-                \Illuminate\Support\Facades\Schema::create('berita', function (\Illuminate\Database\Schema\Blueprint $table) {
+            if (! Schema::hasTable('berita')) {
+                Schema::create('berita', function (Blueprint $table) {
                     $table->id();
                     $table->unsignedBigInteger('academic_year_id')->nullable()->index();
                     $table->unsignedBigInteger('user_id')->index();
@@ -239,17 +259,17 @@ class AppServiceProvider extends ServiceProvider
 
             // Pastikan folder uploads/berita tersedia
             $uploadBeritaDir = public_path('uploads/berita');
-            if (!\Illuminate\Support\Facades\File::isDirectory($uploadBeritaDir)) {
-                \Illuminate\Support\Facades\File::makeDirectory($uploadBeritaDir, 0755, true);
+            if (! File::isDirectory($uploadBeritaDir)) {
+                File::makeDirectory($uploadBeritaDir, 0755, true);
             }
 
             // Seed sampel berita harian jika tabel berita masih kosong
-            if (\Illuminate\Support\Facades\Schema::hasTable('berita') && \App\Models\Berita::count() === 0) {
-                $author = \App\Models\User::where('role_id', 1)->first() ?: \App\Models\User::first();
-                $curAY = \App\Models\AcademicYear::getActive();
+            if (Schema::hasTable('berita') && Berita::count() === 0) {
+                $author = User::where('role_id', 1)->first() ?: User::first();
+                $curAY = AcademicYear::getActive();
 
                 if ($author) {
-                    \App\Models\Berita::create([
+                    Berita::create([
                         'academic_year_id' => $curAY?->id,
                         'user_id' => $author->id,
                         'kategori' => 'berita',
@@ -262,7 +282,7 @@ class AppServiceProvider extends ServiceProvider
                         'dibaca' => 124,
                     ]);
 
-                    \App\Models\Berita::create([
+                    Berita::create([
                         'academic_year_id' => $curAY?->id,
                         'user_id' => $author->id,
                         'kategori' => 'prestasi',
@@ -275,7 +295,7 @@ class AppServiceProvider extends ServiceProvider
                         'dibaca' => 98,
                     ]);
 
-                    \App\Models\Berita::create([
+                    Berita::create([
                         'academic_year_id' => $curAY?->id,
                         'user_id' => $author->id,
                         'kategori' => 'buku_harian',
@@ -291,8 +311,8 @@ class AppServiceProvider extends ServiceProvider
             }
 
             // 7. Skema Tabel Rombongan Belajar (Rombel / Kelas)
-            if (!\Illuminate\Support\Facades\Schema::hasTable('rombels')) {
-                \Illuminate\Support\Facades\Schema::create('rombels', function (\Illuminate\Database\Schema\Blueprint $table) {
+            if (! Schema::hasTable('rombels')) {
+                Schema::create('rombels', function (Blueprint $table) {
                     $table->id();
                     $table->string('nama_rombel', 50)->unique();
                     $table->string('tingkat', 10)->default('7'); // 7, 8, 9
@@ -305,9 +325,9 @@ class AppServiceProvider extends ServiceProvider
             }
 
             // Sinkronisasi Rombel otomatis dari data siswa yang sudah ada
-            if (\Illuminate\Support\Facades\Schema::hasTable('rombels') && \Illuminate\Support\Facades\Schema::hasTable('users')) {
-                $activeAY = \App\Models\AcademicYear::getActive();
-                $existingClasses = \App\Models\User::where('role_id', 3)
+            if (Schema::hasTable('rombels') && Schema::hasTable('users')) {
+                $activeAY = AcademicYear::getActive();
+                $existingClasses = User::where('role_id', 3)
                     ->whereNotNull('kelas')
                     ->where('kelas', '!=', '')
                     ->where('kelas', '!=', 'Alumni')
@@ -316,36 +336,36 @@ class AppServiceProvider extends ServiceProvider
 
                 foreach ($existingClasses as $cls) {
                     $tingkat = preg_replace('/[^0-9]/', '', $cls) ?: substr($cls, 0, 1);
-                    \App\Models\Rombel::firstOrCreate(
+                    Rombel::firstOrCreate(
                         ['nama_rombel' => $cls],
                         [
                             'tingkat' => $tingkat ?: '7',
                             'academic_year_id' => $activeAY?->id,
-                            'keterangan' => 'Rombel ' . $cls . ' SMPN 3 Ngawen',
+                            'keterangan' => 'Rombel '.$cls.' SMPN 3 Ngawen',
                         ]
                     );
                 }
             }
 
             // 8. Kolom tambahan pada tabel subjects (Mata Pelajaran)
-            if (\Illuminate\Support\Facades\Schema::hasTable('subjects')) {
-                \Illuminate\Support\Facades\Schema::table('subjects', function (\Illuminate\Database\Schema\Blueprint $table) {
-                    if (!\Illuminate\Support\Facades\Schema::hasColumn('subjects', 'kode_mapel')) {
+            if (Schema::hasTable('subjects')) {
+                Schema::table('subjects', function (Blueprint $table) {
+                    if (! Schema::hasColumn('subjects', 'kode_mapel')) {
                         $table->string('kode_mapel', 20)->nullable()->after('nama_mapel');
                     }
-                    if (!\Illuminate\Support\Facades\Schema::hasColumn('subjects', 'kelompok')) {
+                    if (! Schema::hasColumn('subjects', 'kelompok')) {
                         $table->string('kelompok', 50)->default('Umum (A)')->after('kode_mapel');
                     }
-                    if (!\Illuminate\Support\Facades\Schema::hasColumn('subjects', 'kkm')) {
+                    if (! Schema::hasColumn('subjects', 'kkm')) {
                         $table->unsignedInteger('kkm')->default(75)->after('kelompok');
                     }
-                    if (!\Illuminate\Support\Facades\Schema::hasColumn('subjects', 'keterangan')) {
+                    if (! Schema::hasColumn('subjects', 'keterangan')) {
                         $table->text('keterangan')->nullable()->after('kkm');
                     }
                 });
 
                 // Auto generate kode mapel jika masih kosong
-                $subjectsWithoutCode = \App\Models\Subject::whereNull('kode_mapel')->orWhere('kode_mapel', '')->get();
+                $subjectsWithoutCode = Subject::whereNull('kode_mapel')->orWhere('kode_mapel', '')->get();
                 foreach ($subjectsWithoutCode as $sub) {
                     $words = explode(' ', trim($sub->nama_mapel));
                     $code = '';
@@ -361,8 +381,8 @@ class AppServiceProvider extends ServiceProvider
             }
 
             // 9. Skema Tabel Permohonan Informasi & Pengaduan Publik
-            if (!\Illuminate\Support\Facades\Schema::hasTable('permohonan_informasi')) {
-                \Illuminate\Support\Facades\Schema::create('permohonan_informasi', function (\Illuminate\Database\Schema\Blueprint $table) {
+            if (! Schema::hasTable('permohonan_informasi')) {
+                Schema::create('permohonan_informasi', function (Blueprint $table) {
                     $table->id();
                     $table->string('nomor_laporan', 35)->unique()->index();
                     $table->string('nama_lengkap', 100);
@@ -378,8 +398,8 @@ class AppServiceProvider extends ServiceProvider
             }
 
             // 10. Skema Tabel Pemilihan OSIS (Pilketos)
-            if (!\Illuminate\Support\Facades\Schema::hasTable('osis_elections')) {
-                \Illuminate\Support\Facades\Schema::create('osis_elections', function (\Illuminate\Database\Schema\Blueprint $table) {
+            if (! Schema::hasTable('osis_elections')) {
+                Schema::create('osis_elections', function (Blueprint $table) {
                     $table->id();
                     $table->unsignedBigInteger('academic_year_id')->nullable()->index();
                     $table->string('judul', 200);
@@ -393,8 +413,8 @@ class AppServiceProvider extends ServiceProvider
                 });
             }
 
-            if (!\Illuminate\Support\Facades\Schema::hasTable('osis_candidates')) {
-                \Illuminate\Support\Facades\Schema::create('osis_candidates', function (\Illuminate\Database\Schema\Blueprint $table) {
+            if (! Schema::hasTable('osis_candidates')) {
+                Schema::create('osis_candidates', function (Blueprint $table) {
                     $table->id();
                     $table->unsignedBigInteger('osis_election_id')->index();
                     $table->unsignedInteger('nomor_urut')->default(1);
@@ -410,8 +430,8 @@ class AppServiceProvider extends ServiceProvider
                 });
             }
 
-            if (!\Illuminate\Support\Facades\Schema::hasTable('osis_votes')) {
-                \Illuminate\Support\Facades\Schema::create('osis_votes', function (\Illuminate\Database\Schema\Blueprint $table) {
+            if (! Schema::hasTable('osis_votes')) {
+                Schema::create('osis_votes', function (Blueprint $table) {
                     $table->id();
                     $table->unsignedBigInteger('osis_election_id')->index();
                     $table->unsignedBigInteger('osis_candidate_id')->index();
@@ -426,8 +446,8 @@ class AppServiceProvider extends ServiceProvider
             }
 
             // 11. Skema Tabel Perpustakaan Widya Mandala (Bibliografi, Anggota, Sirkulasi)
-            if (!\Illuminate\Support\Facades\Schema::hasTable('library_books')) {
-                \Illuminate\Support\Facades\Schema::create('library_books', function (\Illuminate\Database\Schema\Blueprint $table) {
+            if (! Schema::hasTable('library_books')) {
+                Schema::create('library_books', function (Blueprint $table) {
                     $table->id();
                     $table->string('kode_buku', 50)->nullable()->index();
                     $table->string('isbn', 40)->nullable();
@@ -447,8 +467,8 @@ class AppServiceProvider extends ServiceProvider
                 });
             }
 
-            if (!\Illuminate\Support\Facades\Schema::hasTable('library_members')) {
-                \Illuminate\Support\Facades\Schema::create('library_members', function (\Illuminate\Database\Schema\Blueprint $table) {
+            if (! Schema::hasTable('library_members')) {
+                Schema::create('library_members', function (Blueprint $table) {
                     $table->id();
                     $table->unsignedBigInteger('user_id')->unique();
                     $table->string('nomor_anggota', 50)->unique();
@@ -459,8 +479,8 @@ class AppServiceProvider extends ServiceProvider
                 });
             }
 
-            if (!\Illuminate\Support\Facades\Schema::hasTable('library_loans')) {
-                \Illuminate\Support\Facades\Schema::create('library_loans', function (\Illuminate\Database\Schema\Blueprint $table) {
+            if (! Schema::hasTable('library_loans')) {
+                Schema::create('library_loans', function (Blueprint $table) {
                     $table->id();
                     $table->string('kode_transaksi', 40)->unique();
                     $table->unsignedBigInteger('library_book_id')->index();
@@ -476,8 +496,8 @@ class AppServiceProvider extends ServiceProvider
                 });
             }
 
-            if (!\Illuminate\Support\Facades\Schema::hasTable('library_visits')) {
-                \Illuminate\Support\Facades\Schema::create('library_visits', function (\Illuminate\Database\Schema\Blueprint $table) {
+            if (! Schema::hasTable('library_visits')) {
+                Schema::create('library_visits', function (Blueprint $table) {
                     $table->id();
                     $table->unsignedBigInteger('user_id')->nullable()->index();
                     $table->string('nama_pengunjung', 150);
@@ -490,8 +510,8 @@ class AppServiceProvider extends ServiceProvider
                 });
             }
 
-            if (!\Illuminate\Support\Facades\Schema::hasTable('library_ebook_reads')) {
-                \Illuminate\Support\Facades\Schema::create('library_ebook_reads', function (\Illuminate\Database\Schema\Blueprint $table) {
+            if (! Schema::hasTable('library_ebook_reads')) {
+                Schema::create('library_ebook_reads', function (Blueprint $table) {
                     $table->id();
                     $table->unsignedBigInteger('library_book_id')->index();
                     $table->unsignedBigInteger('user_id')->nullable()->index();
@@ -504,10 +524,10 @@ class AppServiceProvider extends ServiceProvider
             }
 
             // Auto-seed Role & Akun Pengelola Perpustakaan Widya Mandala
-            if (\Illuminate\Support\Facades\Schema::hasTable('roles') && \Illuminate\Support\Facades\Schema::hasTable('users')) {
-                $perpusRole = \App\Models\Role::firstOrCreate(['nama_role' => 'perpustakaan']);
-                if (!\App\Models\User::where('username', 'widyamandala')->exists()) {
-                    \App\Models\User::create([
+            if (Schema::hasTable('roles') && Schema::hasTable('users')) {
+                $perpusRole = Role::firstOrCreate(['nama_role' => 'perpustakaan']);
+                if (! User::where('username', 'widyamandala')->exists()) {
+                    User::create([
                         'username' => 'widyamandala',
                         'name' => 'Pengelola Perpustakaan Widya Mandala',
                         'nama_lengkap' => 'Pengelola Perpustakaan Widya Mandala',

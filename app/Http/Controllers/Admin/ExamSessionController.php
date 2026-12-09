@@ -12,7 +12,8 @@ class ExamSessionController extends Controller
 {
     public function index(Request $request)
     {
-        $query = ExamSession::with(['exam.subject', 'user'])->withCount('answers');
+        $query = ExamSession::with(['exam.subject', 'user'])
+            ->withCount('answeredAnswers as answers_count');
 
         if ($request->filled('exam_id')) {
             $query->where('exam_id', $request->input('exam_id'));

@@ -210,6 +210,14 @@ class ExamController extends Controller
             ->where('user_id', $siswa->id)
             ->firstOrFail();
 
+        if ($session->status_siswa === 'selesai') {
+            return response()->json([
+                'status' => 'completed',
+                'message' => 'Sesi ujian telah selesai. Anda akan diarahkan ke halaman hasil.',
+                'redirect' => route('siswa.exam.result', $exam),
+            ]);
+        }
+
         $sisaWaktu = (int)$request->input('sisa_waktu', 0);
         $session->update(['sisa_waktu' => $sisaWaktu]);
 
@@ -280,7 +288,7 @@ class ExamController extends Controller
 
         $questions = $exam->getQuestions($siswa->kelas);
         $totalSoal = $questions->count();
-        $totalDijawab = $session->answers()->whereNotNull('jawaban_siswa')->count();
+        $totalDijawab = $session->answeredAnswers()->count();
 
         return view('siswa.exam.result', compact('exam', 'session', 'siswa', 'totalSoal', 'totalDijawab'));
     }
