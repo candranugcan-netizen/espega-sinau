@@ -133,88 +133,88 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', 'role:admin,tata_usa
 
     // Modul Khusus Admin
     Route::middleware('role:admin')->group(function () {
-    // Manajemen Tahun Ajaran & SIAKAD Sekolah
-    Route::get('/academic-years', [Admin\AcademicYearController::class, 'index'])->name('academic_years.index');
-    Route::post('/academic-years', [Admin\AcademicYearController::class, 'store'])->name('academic_years.store');
-    Route::put('/academic-years/{academicYear}', [Admin\AcademicYearController::class, 'update'])->name('academic_years.update');
-    Route::delete('/academic-years/{academicYear}', [Admin\AcademicYearController::class, 'destroy'])->name('academic_years.destroy');
-    Route::post('/academic-years/{academicYear}/set-active', [Admin\AcademicYearController::class, 'setActive'])->name('academic_years.set_active');
-    Route::post('/academic-years/kenaikan-kelas', [Admin\AcademicYearController::class, 'kenaikanKelas'])->name('academic_years.kenaikan_kelas');
+        // Manajemen Tahun Ajaran & SIAKAD Sekolah
+        Route::get('/academic-years', [Admin\AcademicYearController::class, 'index'])->name('academic_years.index');
+        Route::post('/academic-years', [Admin\AcademicYearController::class, 'store'])->name('academic_years.store');
+        Route::put('/academic-years/{academicYear}', [Admin\AcademicYearController::class, 'update'])->name('academic_years.update');
+        Route::delete('/academic-years/{academicYear}', [Admin\AcademicYearController::class, 'destroy'])->name('academic_years.destroy');
+        Route::post('/academic-years/{academicYear}/set-active', [Admin\AcademicYearController::class, 'setActive'])->name('academic_years.set_active');
+        Route::post('/academic-years/kenaikan-kelas', [Admin\AcademicYearController::class, 'kenaikanKelas'])->name('academic_years.kenaikan_kelas');
 
-    // Manajemen Rombongan Belajar (Rombel / Kelas)
-    Route::get('/rombels', [Admin\RombelController::class, 'index'])->name('rombels.index');
-    Route::post('/rombels', [Admin\RombelController::class, 'store'])->name('rombels.store');
-    Route::get('/rombels/{rombel}', [Admin\RombelController::class, 'show'])->name('rombels.show');
-    Route::put('/rombels/{rombel}', [Admin\RombelController::class, 'update'])->name('rombels.update');
-    Route::delete('/rombels/{rombel}', [Admin\RombelController::class, 'destroy'])->name('rombels.destroy');
-    Route::post('/rombels/sync', [Admin\RombelController::class, 'syncFromStudents'])->name('rombels.sync');
+        // Manajemen Rombongan Belajar (Rombel / Kelas)
+        Route::get('/rombels', [Admin\RombelController::class, 'index'])->name('rombels.index');
+        Route::post('/rombels', [Admin\RombelController::class, 'store'])->name('rombels.store');
+        Route::get('/rombels/{rombel}', [Admin\RombelController::class, 'show'])->name('rombels.show');
+        Route::put('/rombels/{rombel}', [Admin\RombelController::class, 'update'])->name('rombels.update');
+        Route::delete('/rombels/{rombel}', [Admin\RombelController::class, 'destroy'])->name('rombels.destroy');
+        Route::post('/rombels/sync', [Admin\RombelController::class, 'syncFromStudents'])->name('rombels.sync');
 
-    // Manajemen Mata Pelajaran (Mapel)
-    Route::get('/subjects', [Admin\SubjectController::class, 'index'])->name('subjects.index');
-    Route::post('/subjects', [Admin\SubjectController::class, 'store'])->name('subjects.store');
-    Route::put('/subjects/{subject}', [Admin\SubjectController::class, 'update'])->name('subjects.update');
-    Route::delete('/subjects/{subject}', [Admin\SubjectController::class, 'destroy'])->name('subjects.destroy');
+        // Manajemen Mata Pelajaran (Mapel)
+        Route::get('/subjects', [Admin\SubjectController::class, 'index'])->name('subjects.index');
+        Route::post('/subjects', [Admin\SubjectController::class, 'store'])->name('subjects.store');
+        Route::put('/subjects/{subject}', [Admin\SubjectController::class, 'update'])->name('subjects.update');
+        Route::delete('/subjects/{subject}', [Admin\SubjectController::class, 'destroy'])->name('subjects.destroy');
 
-    // Jadwal Ujian
-    Route::get('/exams', [Admin\ExamController::class, 'index'])->name('exams.index');
-    Route::post('/exams', [Admin\ExamController::class, 'store'])->name('exams.store');
-    Route::put('/exams/{exam}', [Admin\ExamController::class, 'update'])->name('exams.update');
-    Route::delete('/exams/{exam}', [Admin\ExamController::class, 'destroy'])->name('exams.destroy');
-    Route::post('/exams/{exam}/regenerate-token', [Admin\ExamController::class, 'regenerateToken'])->name('exams.regenerate_token');
+        // Jadwal Ujian
+        Route::get('/exams', [Admin\ExamController::class, 'index'])->name('exams.index');
+        Route::post('/exams', [Admin\ExamController::class, 'store'])->name('exams.store');
+        Route::put('/exams/{exam}', [Admin\ExamController::class, 'update'])->name('exams.update');
+        Route::delete('/exams/{exam}', [Admin\ExamController::class, 'destroy'])->name('exams.destroy');
+        Route::post('/exams/{exam}/regenerate-token', [Admin\ExamController::class, 'regenerateToken'])->name('exams.regenerate_token');
 
-    // Sesi Ujian & Live Monitoring
-    Route::get('/sessions', [Admin\ExamSessionController::class, 'index'])->name('sessions.index');
-    Route::post('/sessions/bulk-action', [Admin\ExamSessionController::class, 'bulkAction'])->name('sessions.bulk_action');
-    Route::post('/sessions/{session}/unblock', [Admin\ExamSessionController::class, 'unblock'])->name('sessions.unblock');
-    Route::post('/sessions/{session}/force-submit', [Admin\ExamSessionController::class, 'forceSubmit'])->name('sessions.force_submit');
-    Route::post('/sessions/{session}/reset', [Admin\ExamSessionController::class, 'resetSession'])->name('sessions.reset');
-    Route::delete('/sessions/{session}', [Admin\ExamSessionController::class, 'destroy'])->name('sessions.destroy');
+        // Sesi Ujian & Live Monitoring
+        Route::get('/sessions', [Admin\ExamSessionController::class, 'index'])->name('sessions.index');
+        Route::post('/sessions/bulk-action', [Admin\ExamSessionController::class, 'bulkAction'])->name('sessions.bulk_action');
+        Route::post('/sessions/{session}/unblock', [Admin\ExamSessionController::class, 'unblock'])->name('sessions.unblock');
+        Route::post('/sessions/{session}/force-submit', [Admin\ExamSessionController::class, 'forceSubmit'])->name('sessions.force_submit');
+        Route::post('/sessions/{session}/reset', [Admin\ExamSessionController::class, 'resetSession'])->name('sessions.reset');
+        Route::delete('/sessions/{session}', [Admin\ExamSessionController::class, 'destroy'])->name('sessions.destroy');
 
-    // Bank Soal & Butir Soal Pusat
-    Route::get('/bank-soal', [Admin\BankSoalController::class, 'index'])->name('bank_soal.index');
-    Route::post('/bank-soal', [Admin\BankSoalController::class, 'storeBank'])->name('bank_soal.store');
-    Route::post('/bank-soal/{bank}/toggle-rilis', [Admin\BankSoalController::class, 'toggleRilis'])->name('bank_soal.toggle_rilis');
-    Route::delete('/bank-soal/{bank}', [Admin\BankSoalController::class, 'destroyBank'])->name('bank_soal.destroy');
-    Route::post('/bank-soal/{bank}/acak-soal', [Admin\BankSoalController::class, 'acakSemuaSoal'])->name('bank_soal.acak_soal');
-    Route::post('/bank-soal/{bank}/reset-urutan', [Admin\BankSoalController::class, 'resetUrutanSoal'])->name('bank_soal.reset_urutan');
-    Route::get('/bank-soal/{bank}/export-excel', [Admin\BankSoalController::class, 'exportExcel'])->name('bank_soal.export_excel');
-    Route::get('/bank-soal/{bank}/export-pdf', [Admin\BankSoalController::class, 'exportPdf'])->name('bank_soal.export_pdf');
-    Route::post('/bank-soal/questions', [Admin\BankSoalController::class, 'storeQuestion'])->name('bank_soal.questions.store');
-    Route::post('/bank-soal/questions/bulk-action', [Admin\BankSoalController::class, 'bulkActionQuestions'])->name('bank_soal.questions.bulk_action');
-    Route::put('/bank-soal/questions/{question}', [Admin\BankSoalController::class, 'updateQuestion'])->name('bank_soal.questions.update');
-    Route::delete('/bank-soal/questions/{question}', [Admin\BankSoalController::class, 'destroyQuestion'])->name('bank_soal.questions.destroy');
+        // Bank Soal & Butir Soal Pusat
+        Route::get('/bank-soal', [Admin\BankSoalController::class, 'index'])->name('bank_soal.index');
+        Route::post('/bank-soal', [Admin\BankSoalController::class, 'storeBank'])->name('bank_soal.store');
+        Route::post('/bank-soal/{bank}/toggle-rilis', [Admin\BankSoalController::class, 'toggleRilis'])->name('bank_soal.toggle_rilis');
+        Route::delete('/bank-soal/{bank}', [Admin\BankSoalController::class, 'destroyBank'])->name('bank_soal.destroy');
+        Route::post('/bank-soal/{bank}/acak-soal', [Admin\BankSoalController::class, 'acakSemuaSoal'])->name('bank_soal.acak_soal');
+        Route::post('/bank-soal/{bank}/reset-urutan', [Admin\BankSoalController::class, 'resetUrutanSoal'])->name('bank_soal.reset_urutan');
+        Route::get('/bank-soal/{bank}/export-excel', [Admin\BankSoalController::class, 'exportExcel'])->name('bank_soal.export_excel');
+        Route::get('/bank-soal/{bank}/export-pdf', [Admin\BankSoalController::class, 'exportPdf'])->name('bank_soal.export_pdf');
+        Route::post('/bank-soal/questions', [Admin\BankSoalController::class, 'storeQuestion'])->name('bank_soal.questions.store');
+        Route::post('/bank-soal/questions/bulk-action', [Admin\BankSoalController::class, 'bulkActionQuestions'])->name('bank_soal.questions.bulk_action');
+        Route::put('/bank-soal/questions/{question}', [Admin\BankSoalController::class, 'updateQuestion'])->name('bank_soal.questions.update');
+        Route::delete('/bank-soal/questions/{question}', [Admin\BankSoalController::class, 'destroyQuestion'])->name('bank_soal.questions.destroy');
 
-    // Absensi siswa harian
-    Route::get('/attendance', [Admin\StudentAttendanceController::class, 'index'])->name('attendance.index');
-    Route::get('/attendance/monthly', [Admin\StudentAttendanceController::class, 'monthly'])->name('attendance.monthly');
-    Route::get('/attendance/monthly/export/pdf', [Admin\StudentAttendanceController::class, 'exportMonthlyPdf'])->name('attendance.monthly.export_pdf');
-    Route::post('/attendance', [Admin\StudentAttendanceController::class, 'store'])->name('attendance.store');
-    Route::get('/attendance/export/pdf', [Admin\StudentAttendanceController::class, 'exportPdf'])->name('attendance.export_pdf');
+        // Absensi siswa harian
+        Route::get('/attendance', [Admin\StudentAttendanceController::class, 'index'])->name('attendance.index');
+        Route::get('/attendance/monthly', [Admin\StudentAttendanceController::class, 'monthly'])->name('attendance.monthly');
+        Route::get('/attendance/monthly/export/pdf', [Admin\StudentAttendanceController::class, 'exportMonthlyPdf'])->name('attendance.monthly.export_pdf');
+        Route::post('/attendance', [Admin\StudentAttendanceController::class, 'store'])->name('attendance.store');
+        Route::get('/attendance/export/pdf', [Admin\StudentAttendanceController::class, 'exportPdf'])->name('attendance.export_pdf');
 
-    // Laporan & Nilai (Export Excel Lengkap)
-    Route::get('/reports', [Admin\ReportController::class, 'index'])->name('reports.index');
-    Route::get('/reports/export-excel', [Admin\ReportController::class, 'exportExcel'])->name('reports.export_excel');
+        // Laporan & Nilai (Export Excel Lengkap)
+        Route::get('/reports', [Admin\ReportController::class, 'index'])->name('reports.index');
+        Route::get('/reports/export-excel', [Admin\ReportController::class, 'exportExcel'])->name('reports.export_excel');
 
-    // Manajemen Pemilihan OSIS (Pilketos)
-    Route::get('/osis', [Admin\OsisController::class, 'index'])->name('osis.index');
-    Route::post('/osis/elections', [Admin\OsisController::class, 'storeElection'])->name('osis.elections.store');
-    Route::put('/osis/elections/{election}', [Admin\OsisController::class, 'updateElection'])->name('osis.elections.update');
-    Route::delete('/osis/elections/{election}', [Admin\OsisController::class, 'destroyElection'])->name('osis.elections.destroy');
-    Route::post('/osis/elections/{election}/activate', [Admin\OsisController::class, 'setActiveElection'])->name('osis.elections.activate');
-    Route::post('/osis/elections/{election}/reset-votes', [Admin\OsisController::class, 'resetVotes'])->name('osis.elections.reset_votes');
-    Route::post('/osis/candidates', [Admin\OsisController::class, 'storeCandidate'])->name('osis.candidates.store');
-    Route::put('/osis/candidates/{candidate}', [Admin\OsisController::class, 'updateCandidate'])->name('osis.candidates.update');
-    Route::delete('/osis/candidates/{candidate}', [Admin\OsisController::class, 'destroyCandidate'])->name('osis.candidates.destroy');
+        // Manajemen Pemilihan OSIS (Pilketos)
+        Route::get('/osis', [Admin\OsisController::class, 'index'])->name('osis.index');
+        Route::post('/osis/elections', [Admin\OsisController::class, 'storeElection'])->name('osis.elections.store');
+        Route::put('/osis/elections/{election}', [Admin\OsisController::class, 'updateElection'])->name('osis.elections.update');
+        Route::delete('/osis/elections/{election}', [Admin\OsisController::class, 'destroyElection'])->name('osis.elections.destroy');
+        Route::post('/osis/elections/{election}/activate', [Admin\OsisController::class, 'setActiveElection'])->name('osis.elections.activate');
+        Route::post('/osis/elections/{election}/reset-votes', [Admin\OsisController::class, 'resetVotes'])->name('osis.elections.reset_votes');
+        Route::post('/osis/candidates', [Admin\OsisController::class, 'storeCandidate'])->name('osis.candidates.store');
+        Route::put('/osis/candidates/{candidate}', [Admin\OsisController::class, 'updateCandidate'])->name('osis.candidates.update');
+        Route::delete('/osis/candidates/{candidate}', [Admin\OsisController::class, 'destroyCandidate'])->name('osis.candidates.destroy');
 
-    // Backup & Restore Sistem
-    Route::get('/backup', [Admin\BackupController::class, 'index'])->name('backup.index');
-    Route::post('/backup/create', [Admin\BackupController::class, 'create'])->name('backup.create');
-    Route::get('/backup/progress/{token}', [Admin\BackupController::class, 'progress'])->name('backup.progress');
-    Route::get('/backup/file/{token}', [Admin\BackupController::class, 'downloadFile'])->name('backup.download_file');
-    Route::post('/backup/download', [Admin\BackupController::class, 'download'])->name('backup.download');
-    Route::post('/backup/restore', [Admin\BackupController::class, 'restore'])->name('backup.restore');
-    Route::post('/backup/restore-chunk', [Admin\BackupController::class, 'restoreChunk'])->name('backup.restore_chunk');
-    Route::post('/backup/restore-execute', [Admin\BackupController::class, 'restoreExecute'])->name('backup.restore_execute');
+        // Backup & Restore Sistem
+        Route::get('/backup', [Admin\BackupController::class, 'index'])->name('backup.index');
+        Route::post('/backup/create', [Admin\BackupController::class, 'create'])->name('backup.create');
+        Route::get('/backup/progress/{token}', [Admin\BackupController::class, 'progress'])->name('backup.progress');
+        Route::get('/backup/file/{token}', [Admin\BackupController::class, 'downloadFile'])->name('backup.download_file');
+        Route::post('/backup/download', [Admin\BackupController::class, 'download'])->name('backup.download');
+        Route::post('/backup/restore', [Admin\BackupController::class, 'restore'])->name('backup.restore');
+        Route::post('/backup/restore-chunk', [Admin\BackupController::class, 'restoreChunk'])->name('backup.restore_chunk');
+        Route::post('/backup/restore-execute', [Admin\BackupController::class, 'restoreExecute'])->name('backup.restore_execute');
     });
 });
 
@@ -268,6 +268,8 @@ Route::prefix('guru')->name('guru.')->middleware(['auth', 'role:guru'])->group(f
     // Paket Bank Soal Guru
     Route::get('/bank-soal', [Guru\BankSoalController::class, 'index'])->name('bank_soal.index');
     Route::post('/bank-soal', [Guru\BankSoalController::class, 'store'])->name('bank_soal.store');
+    Route::post('/bank-soal/{bank}/release', [Guru\BankSoalController::class, 'release'])->name('bank_soal.release');
+    Route::post('/bank-soal/{bank}/unrelease', [Guru\BankSoalController::class, 'unrelease'])->name('bank_soal.unrelease');
     Route::put('/bank-soal/{bank}', [Guru\BankSoalController::class, 'update'])->name('bank_soal.update');
     Route::delete('/bank-soal/{bank}', [Guru\BankSoalController::class, 'destroy'])->name('bank_soal.destroy');
 

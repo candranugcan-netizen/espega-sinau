@@ -100,10 +100,16 @@ class BankSoalController extends Controller
 
     public function toggleRilis(Request $request, BankSoal $bank)
     {
-        $status = $request->input('status', 'rilis');
-        $kelas = $request->input('kelas_rilis', []);
+        $request->merge(['status' => $request->input('status', 'rilis')]);
 
-        $kelasStr = is_array($kelas) ? implode(', ', $kelas) : $kelas;
+        $validated = $request->validate([
+            'status' => 'required|in:draft,rilis',
+            'kelas_rilis' => 'required_if:status,rilis|array|min:1',
+            'kelas_rilis.*' => 'required|string|max:50|distinct',
+        ]);
+
+        $status = $validated['status'];
+        $kelasStr = implode(', ', $validated['kelas_rilis'] ?? []);
 
         $bank->update([
             'status_rilis' => $status,

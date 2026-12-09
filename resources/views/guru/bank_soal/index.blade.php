@@ -70,10 +70,24 @@
                 </div>
             </div>
 
-            <div class="pt-4 mt-4 border-t border-slate-100 flex items-center justify-between gap-2">
+            <div class="pt-4 mt-4 border-t border-slate-100 flex flex-wrap items-center justify-between gap-2">
                 <a href="{{ route('guru.questions.index', $b) }}" class="flex min-h-11 flex-1 items-center justify-center rounded-xl bg-cyan-600 px-3 py-2 text-center text-xs font-bold text-white transition-colors hover:bg-cyan-700">
                     <i class="fa-solid fa-pen-to-square mr-1"></i> Soal
                 </a>
+                @if($b->status_rilis === 'draft')
+                <button type="button" data-release-action="{{ route('guru.bank_soal.release', $b) }}" data-bank-name="{{ $b->nama_bank }}" onclick="openBankReleaseModal(this)" class="inline-flex min-h-11 items-center justify-center gap-1.5 rounded-xl border border-emerald-200 px-3 py-2 text-xs font-bold text-emerald-700 transition-colors hover:bg-emerald-50">
+                    <i class="fa-solid fa-paper-plane" aria-hidden="true"></i>
+                    <span>Rilis</span>
+                </button>
+                @else
+                <form action="{{ route('guru.bank_soal.unrelease', $b) }}" method="POST" onsubmit="return confirm(this.dataset.confirmMessage)" data-confirm-message="Jadikan paket {{ $b->nama_bank }} sebagai Draft? Kelas sasaran tidak lagi mendapat akses ke soal ini.">
+                    @csrf
+                    <button type="submit" class="inline-flex min-h-11 items-center justify-center gap-1.5 rounded-xl border border-amber-300 px-3 py-2 text-xs font-bold text-amber-800 transition-colors hover:bg-amber-50">
+                        <i class="fa-solid fa-file-pen" aria-hidden="true"></i>
+                        <span>Jadikan Draft</span>
+                    </button>
+                </form>
+                @endif
                 <a href="{{ route('guru.questions.export_pdf', $b) }}" target="_blank" class="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-slate-900 text-xs text-white hover:bg-slate-800" title="Cetak PDF Naskah Soal">
                     <i class="fa-solid fa-file-pdf"></i>
                 </a>
@@ -96,6 +110,44 @@
         </div>
         @endforelse
     </div>
+
+    <dialog id="releaseBankModal" class="w-[calc(100%-2rem)] max-w-lg rounded-xl border-0 p-0 shadow-2xl backdrop:bg-slate-900/60" onclick="if (event.target === this) this.close()">
+        <div class="max-h-[90vh] overflow-y-auto bg-white p-4 sm:p-6">
+            <div class="mb-4 flex items-start justify-between gap-3 border-b border-slate-100 pb-3">
+                <div>
+                    <h3 id="releaseBankTitle" class="text-lg font-extrabold text-slate-900">Rilis Paket Bank Soal</h3>
+                    <p class="mt-1 text-sm text-slate-600">Pilih kelas tujuan untuk <span id="releaseBankName" class="font-semibold text-slate-900"></span>.</p>
+                </div>
+                <button type="button" onclick="document.getElementById('releaseBankModal').close()" class="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-lg text-slate-600 hover:bg-slate-100 focus-visible:outline focus-visible:outline-2 focus-visible:outline-cyan-700" aria-label="Tutup dialog rilis">
+                    <i class="fa-solid fa-xmark" aria-hidden="true"></i>
+                </button>
+            </div>
+            <form id="releaseBankForm" method="POST" onsubmit="return requireReleaseClass(this)" class="space-y-4">
+                @csrf
+                <fieldset>
+                    <legend class="mb-2 text-sm font-bold text-slate-800">Kelas yang mendapat akses</legend>
+                    <div class="grid grid-cols-2 gap-2 rounded-lg border border-slate-200 bg-slate-50 p-3 sm:grid-cols-3">
+                        @forelse($classesList as $className)
+                        <label class="flex min-h-10 cursor-pointer items-center gap-2 rounded-md px-2 text-sm font-medium text-slate-800 hover:bg-white">
+                            <input type="checkbox" name="kelas_rilis[]" value="{{ $className }}" class="h-4 w-4 rounded border-slate-400 text-cyan-700 focus:ring-cyan-700">
+                            <span>{{ $className }}</span>
+                        </label>
+                        @empty
+                        <p class="col-span-full text-sm text-slate-700">Belum ada kelas siswa yang dapat dipilih.</p>
+                        @endforelse
+                    </div>
+                    <p class="mt-2 text-xs text-slate-600">Pilih minimal satu kelas. Soal akan tersedia bagi kelas yang dipilih.</p>
+                </fieldset>
+                <div class="flex justify-end gap-2 border-t border-slate-100 pt-3">
+                    <button type="button" onclick="document.getElementById('releaseBankModal').close()" class="min-h-11 rounded-lg border border-slate-300 px-4 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-50">Batal</button>
+                    <button type="submit" @disabled(empty($classesList)) class="inline-flex min-h-11 items-center gap-2 rounded-lg bg-emerald-700 px-4 py-2 text-sm font-bold text-white hover:bg-emerald-800 disabled:cursor-not-allowed disabled:bg-slate-400">
+                        <i class="fa-solid fa-paper-plane" aria-hidden="true"></i>
+                        <span>Rilis Paket</span>
+                    </button>
+                </div>
+            </form>
+        </div>
+    </dialog>
 
     @if($banks->hasPages())
     <div class="p-4 bg-white rounded-2xl border border-slate-200">
@@ -153,6 +205,22 @@
 <script>
     function openModal(id) { document.getElementById(id).classList.remove('hidden'); }
     function closeModal(id) { document.getElementById(id).classList.add('hidden'); }
+
+    function openBankReleaseModal(button) {
+        document.getElementById('releaseBankForm').action = button.dataset.releaseAction;
+        document.getElementById('releaseBankName').textContent = button.dataset.bankName;
+        document.getElementById('releaseBankModal').showModal();
+    }
+
+    function requireReleaseClass(form) {
+        const hasSelectedClass = Array.from(form.querySelectorAll('input[name="kelas_rilis[]"]')).some((input) => input.checked);
+        if (!hasSelectedClass) {
+            alert('Pilih minimal satu kelas untuk merilis paket.');
+            return false;
+        }
+
+        return true;
+    }
 </script>
 @endsection
 

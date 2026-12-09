@@ -89,6 +89,19 @@
                             </td>
                             <td class="py-3 px-4 text-right">
                                 <div class="flex items-center justify-end gap-1.5">
+                                    @if($b->status_rilis === 'draft')
+                                    <button type="button" data-release-action="{{ route('admin.bank_soal.toggle_rilis', $b) }}" data-bank-name="{{ $b->nama_bank }}" onclick="openBankReleaseModal(this)" class="px-2.5 py-1 rounded-lg bg-emerald-600 text-white hover:bg-emerald-700 font-bold text-[11px]" aria-label="Rilis paket {{ $b->nama_bank }}">
+                                        <i class="fa-solid fa-paper-plane mr-1" aria-hidden="true"></i>Rilis
+                                    </button>
+                                    @else
+                                    <form action="{{ route('admin.bank_soal.toggle_rilis', $b) }}" method="POST" onsubmit="return confirm(this.dataset.confirmMessage)" data-confirm-message="Jadikan paket {{ $b->nama_bank }} sebagai Draft? Kelas sasaran tidak lagi mendapat akses ke soal ini." class="inline">
+                                        @csrf
+                                        <input type="hidden" name="status" value="draft">
+                                        <button type="submit" class="px-2.5 py-1 rounded-lg border border-amber-300 bg-amber-50 text-amber-800 hover:bg-amber-100 font-bold text-[11px]">
+                                            <i class="fa-solid fa-file-pen mr-1" aria-hidden="true"></i>Jadikan Draft
+                                        </button>
+                                    </form>
+                                    @endif
                                     <form action="{{ route('admin.bank_soal.acak_soal', $b) }}" method="POST" onsubmit="return confirm('Acak urutan nomor butir soal pada paket {{ $b->nama_bank }}?');" class="inline">
                                         @csrf
                                         <button type="submit" class="px-2 py-1 rounded-lg bg-purple-50 text-purple-700 hover:bg-purple-600 hover:text-white font-bold text-[11px] border border-purple-200 transition" title="Acak Nomor Urut Soal Paket Ini">
@@ -411,6 +424,43 @@
         </form>
     </div>
 </div>
+
+<dialog id="releaseBankModal" class="w-[calc(100%-2rem)] max-w-lg rounded-xl border-0 p-0 shadow-2xl backdrop:bg-slate-900/60" onclick="if (event.target === this) this.close()">
+    <div class="max-h-[90vh] overflow-y-auto bg-white p-4 sm:p-6">
+        <div class="mb-4 flex items-start justify-between gap-3 border-b border-slate-100 pb-3">
+            <div>
+                <h3 id="releaseBankTitle" class="text-lg font-extrabold text-slate-900">Rilis Paket Bank Soal</h3>
+                <p class="mt-1 text-sm text-slate-600">Pilih kelas tujuan untuk <span id="releaseBankName" class="font-semibold text-slate-900"></span>.</p>
+            </div>
+            <button type="button" onclick="document.getElementById('releaseBankModal').close()" class="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-lg text-slate-600 hover:bg-slate-100 focus-visible:outline focus-visible:outline-2 focus-visible:outline-brand-700" aria-label="Tutup dialog rilis">
+                <i class="fa-solid fa-xmark" aria-hidden="true"></i>
+            </button>
+        </div>
+        <form id="releaseBankForm" method="POST" onsubmit="return requireReleaseClass(this)" class="space-y-4">
+            @csrf
+            <input type="hidden" name="status" value="rilis">
+            <fieldset>
+                <legend class="mb-2 text-sm font-bold text-slate-800">Kelas yang mendapat akses</legend>
+                <div class="grid grid-cols-2 gap-2 rounded-lg border border-slate-200 bg-slate-50 p-3 sm:grid-cols-3">
+                    @foreach($classesList as $className)
+                    <label class="flex min-h-10 cursor-pointer items-center gap-2 rounded-md px-2 text-sm font-medium text-slate-800 hover:bg-white">
+                        <input type="checkbox" name="kelas_rilis[]" value="{{ $className }}" class="h-4 w-4 rounded border-slate-400 text-brand-700 focus:ring-brand-700">
+                        <span>{{ $className }}</span>
+                    </label>
+                    @endforeach
+                </div>
+                <p class="mt-2 text-xs text-slate-600">Pilih minimal satu kelas. Soal akan tersedia bagi kelas yang dipilih.</p>
+            </fieldset>
+            <div class="flex justify-end gap-2 border-t border-slate-100 pt-3">
+                <button type="button" onclick="document.getElementById('releaseBankModal').close()" class="min-h-11 rounded-lg border border-slate-300 px-4 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-50">Batal</button>
+                <button type="submit" @disabled(empty($classesList)) class="inline-flex min-h-11 items-center gap-2 rounded-lg bg-emerald-700 px-4 py-2 text-sm font-bold text-white hover:bg-emerald-800 disabled:cursor-not-allowed disabled:bg-slate-400">
+                    <i class="fa-solid fa-paper-plane" aria-hidden="true"></i>
+                    <span>Rilis Paket</span>
+                </button>
+            </div>
+        </form>
+    </div>
+</dialog>
 
 <!-- Modal Tambah Butir Soal Baru (Admin) -->
 <div id="addSoalModal" class="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm hidden items-center justify-center p-4 overflow-y-auto" role="dialog" aria-modal="true">
@@ -863,6 +913,22 @@
         });
 
         openModal('editSoalModal');
+    }
+
+    function openBankReleaseModal(button) {
+        document.getElementById('releaseBankForm').action = button.dataset.releaseAction;
+        document.getElementById('releaseBankName').textContent = button.dataset.bankName;
+        document.getElementById('releaseBankModal').showModal();
+    }
+
+    function requireReleaseClass(form) {
+        const hasSelectedClass = Array.from(form.querySelectorAll('input[name="kelas_rilis[]"]')).some((input) => input.checked);
+        if (!hasSelectedClass) {
+            alert('Pilih minimal satu kelas untuk merilis paket.');
+            return false;
+        }
+
+        return true;
     }
 </script>
 @endsection
