@@ -87,6 +87,58 @@ class PerpusDashboardController extends Controller
         return view('perpus.books', compact('books', 'kategoris', 'raks'));
     }
 
+    public function exportBooks(Request $request)
+    {
+        return ExcelService::exportBooks(
+            $request->input('q'),
+            $request->input('kategori'),
+            $request->input('rak')
+        );
+    }
+
+    public function printBookLabels(Request $request)
+    {
+        $books = $this->filteredBooksForPrint($request);
+
+        return view('perpus.print_book_labels', compact('books'));
+    }
+
+    public function printBookQrLabels(Request $request)
+    {
+        $books = $this->filteredBooksForPrint($request);
+
+        return view('perpus.print_book_qr', compact('books'));
+    }
+
+    private function filteredBooksForPrint(Request $request)
+    {
+        $query = LibraryBook::query();
+
+        if ($request->filled('book_id')) {
+            $query->where('id', (int) $request->input('book_id'));
+        }
+
+        if ($request->filled('q')) {
+            $q = trim($request->input('q'));
+            $query->where(function ($sq) use ($q) {
+                $sq->where('judul', 'LIKE', "%$q%")
+                    ->orWhere('pengarang', 'LIKE', "%$q%")
+                    ->orWhere('kode_buku', 'LIKE', "%$q%")
+                    ->orWhere('isbn', 'LIKE', "%$q%");
+            });
+        }
+
+        if ($request->filled('kategori')) {
+            $query->where('kategori', $request->input('kategori'));
+        }
+
+        if ($request->filled('rak')) {
+            $query->where('rak', $request->input('rak'));
+        }
+
+        return $query->orderBy('judul')->get();
+    }
+
     public function storeBook(Request $request)
     {
         $request->validate([
@@ -263,23 +315,28 @@ class PerpusDashboardController extends Controller
         }
 
         if ($request->filled('tipe')) {
-            $query->where('tipe_anggota', $request->input('tipe'));
+            if ($request->input('tipe') === 'guru') {
+                $query->whereIn('tipe_anggota', ['guru', 'pegawai']);
+            } else {
+                $query->where('tipe_anggota', $request->input('tipe'));
+            }
         }
 
         $members = $query->orderBy('tipe_anggota')->orderBy('id', 'desc')->paginate(20)->withQueryString();
 
-        // Daftar siswa aktif & guru yang belum menjadi anggota perpus
+        // Daftar siswa aktif & pegawai (guru, kepala sekolah, TU, dll.) yang belum menjadi anggota perpus
         $registeredUserIds = LibraryMember::pluck('user_id')->toArray();
-        $unregisteredUsers = User::whereIn('role_id', [2, 3])
+        $unregisteredUsers = User::with('role')
             ->whereNotIn('id', $registeredUserIds)
             ->where(function ($q) {
-                $q->where('role_id', 2)
+                $q->where('role_id', '!=', 3)
                     ->orWhere(function ($sq) {
-                        $sq->where(function ($s1) {
-                            $s1->whereNull('status_siswa')->orWhereNotIn('status_siswa', ['alumni', 'mutasi', 'keluar']);
-                        })->where(function ($s2) {
-                            $s2->whereNull('kelas')->orWhere('kelas', '!=', 'Alumni');
-                        });
+                        $sq->where('role_id', 3)
+                            ->where(function ($s1) {
+                                $s1->whereNull('status_siswa')->orWhereNotIn('status_siswa', ['alumni', 'mutasi', 'keluar']);
+                            })->where(function ($s2) {
+                                $s2->whereNull('kelas')->orWhere('kelas', '!=', 'Alumni');
+                            });
                     });
             })
             ->orderBy('role_id')
@@ -287,7 +344,7 @@ class PerpusDashboardController extends Controller
             ->get();
 
         $totalSiswaAnggota = LibraryMember::where('tipe_anggota', 'siswa')->count();
-        $totalGuruAnggota = LibraryMember::where('tipe_anggota', 'guru')->count();
+        $totalGuruAnggota = LibraryMember::whereIn('tipe_anggota', ['guru', 'pegawai'])->count();
 
         return view('perpus.members', compact(
             'members',
@@ -297,28 +354,63 @@ class PerpusDashboardController extends Controller
         ));
     }
 
+    public function printMemberCards(Request $request)
+    {
+        $query = LibraryMember::with('user');
+
+        if ($request->filled('member_id')) {
+            $query->where('id', (int) $request->input('member_id'));
+        }
+
+        if ($request->filled('q')) {
+            $q = trim($request->input('q'));
+            $query->where(function ($sq) use ($q) {
+                $sq->where('nomor_anggota', 'LIKE', "%$q%")
+                    ->orWhereHas('user', function ($uq) use ($q) {
+                        $uq->where('nama_lengkap', 'LIKE', "%$q%")
+                            ->orWhere('nis', 'LIKE', "%$q%")
+                            ->orWhere('username', 'LIKE', "%$q%")
+                            ->orWhere('kelas', 'LIKE', "%$q%");
+                    });
+            });
+        }
+
+        if ($request->filled('tipe')) {
+            if ($request->input('tipe') === 'guru') {
+                $query->whereIn('tipe_anggota', ['guru', 'pegawai']);
+            } else {
+                $query->where('tipe_anggota', $request->input('tipe'));
+            }
+        }
+
+        $members = $query->orderBy('tipe_anggota')->orderBy('nomor_anggota')->get();
+
+        return view('perpus.print_member_cards', compact('members'));
+    }
+
     public function syncMembers()
     {
-        $eligibleUsers = User::whereIn('role_id', [2, 3])
-            ->where(function ($q) {
-                $q->where('role_id', 2)
-                    ->orWhere(function ($sq) {
-                        $sq->where(function ($s1) {
+        $eligibleUsers = User::where(function ($q) {
+            $q->where('role_id', '!=', 3)
+                ->orWhere(function ($sq) {
+                    $sq->where('role_id', 3)
+                        ->where(function ($s1) {
                             $s1->whereNull('status_siswa')->orWhereNotIn('status_siswa', ['alumni', 'mutasi', 'keluar']);
                         })->where(function ($s2) {
                             $s2->whereNull('kelas')->orWhere('kelas', '!=', 'Alumni');
                         });
-                    });
-            })
-            ->get();
+                });
+        })->get();
 
         $added = 0;
         foreach ($eligibleUsers as $u) {
             if (! LibraryMember::where('user_id', $u->id)->exists()) {
-                $tipe = $u->role_id === 2 ? 'guru' : 'siswa';
-                $kode = $tipe === 'guru'
-                    ? 'WM-G-'.str_pad((string) $u->id, 4, '0', STR_PAD_LEFT)
-                    : 'WM-S-'.($u->nis ?: ($u->username ?: str_pad((string) $u->id, 4, '0', STR_PAD_LEFT)));
+                $tipe = $u->isSiswa() ? 'siswa' : ($u->isGuru() ? 'guru' : 'pegawai');
+                $kode = match ($tipe) {
+                    'guru' => 'WM-G-'.str_pad((string) $u->id, 4, '0', STR_PAD_LEFT),
+                    'pegawai' => 'WM-P-'.str_pad((string) $u->id, 4, '0', STR_PAD_LEFT),
+                    default => 'WM-S-'.($u->nis ?: ($u->username ?: str_pad((string) $u->id, 4, '0', STR_PAD_LEFT))),
+                };
 
                 // Pastikan nomor anggota unik
                 if (LibraryMember::where('nomor_anggota', $kode)->exists()) {
@@ -336,7 +428,7 @@ class PerpusDashboardController extends Controller
             }
         }
 
-        return back()->with('success', "Sinkronisasi selesai! Sebanyak {$added} anggota baru (siswa/guru) berhasil didaftarkan.");
+        return back()->with('success', "Sinkronisasi selesai! Sebanyak {$added} anggota baru (siswa & pegawai/guru) berhasil didaftarkan.");
     }
 
     public function storeMember(Request $request)
@@ -346,10 +438,12 @@ class PerpusDashboardController extends Controller
         ]);
 
         $u = User::findOrFail($request->input('user_id'));
-        $tipe = $u->role_id === 2 ? 'guru' : 'siswa';
-        $kode = $tipe === 'guru'
-            ? 'WM-G-'.str_pad((string) $u->id, 4, '0', STR_PAD_LEFT)
-            : 'WM-S-'.($u->nis ?: ($u->username ?: str_pad((string) $u->id, 4, '0', STR_PAD_LEFT)));
+        $tipe = $u->isSiswa() ? 'siswa' : ($u->isGuru() ? 'guru' : 'pegawai');
+        $kode = match ($tipe) {
+            'guru' => 'WM-G-'.str_pad((string) $u->id, 4, '0', STR_PAD_LEFT),
+            'pegawai' => 'WM-P-'.str_pad((string) $u->id, 4, '0', STR_PAD_LEFT),
+            default => 'WM-S-'.($u->nis ?: ($u->username ?: str_pad((string) $u->id, 4, '0', STR_PAD_LEFT))),
+        };
 
         if (LibraryMember::where('nomor_anggota', $kode)->exists()) {
             $kode .= '-'.$u->id;
@@ -551,17 +645,17 @@ class PerpusDashboardController extends Controller
         $loans = $loansQuery->orderBy('id', 'desc')->limit(20)->get();
         $ebookReads = $ebooksQuery->orderBy('read_at', 'desc')->limit(20)->get();
 
-        $eligibleUsers = User::whereIn('role_id', [2, 3])
-            ->where(function ($q) {
-                $q->where('role_id', 2)
-                    ->orWhere(function ($sq) {
-                        $sq->where(function ($s1) {
+        $eligibleUsers = User::where(function ($q) {
+            $q->where('role_id', '!=', 3)
+                ->orWhere(function ($sq) {
+                    $sq->where('role_id', 3)
+                        ->where(function ($s1) {
                             $s1->whereNull('status_siswa')->orWhereNotIn('status_siswa', ['alumni', 'mutasi', 'keluar']);
                         })->where(function ($s2) {
                             $s2->whereNull('kelas')->orWhere('kelas', '!=', 'Alumni');
                         });
-                    });
-            })
+                });
+        })
             ->orderBy('role_id')
             ->orderBy('nama_lengkap')
             ->get();
@@ -598,10 +692,10 @@ class PerpusDashboardController extends Controller
             return back()->with('error', 'Pilih siswa/guru atau tuliskan nama pengunjung.');
         }
 
-        $tipe = $user ? ($user->isGuru() ? 'guru' : 'siswa') : $request->input('tipe_pengunjung');
+        $tipe = $user ? ($user->isSiswa() ? 'siswa' : 'guru') : $request->input('tipe_pengunjung');
         $identitas = trim((string) $request->input('identitas'));
         if ($user && $identitas === '') {
-            $identitas = $user->isGuru()
+            $identitas = ! $user->isSiswa()
                 ? ($user->nip ?: $user->username)
                 : trim(($user->nis ?: $user->username).' '.($user->kelas ? '('.$user->kelas.')' : ''));
         }
@@ -624,6 +718,62 @@ class PerpusDashboardController extends Controller
         $visit->delete();
 
         return back()->with('success', 'Data kunjungan berhasil dihapus.');
+    }
+
+    public function scanVisitQr(Request $request)
+    {
+        $request->validate([
+            'qr_code' => 'required|string|max:120',
+            'keperluan' => 'nullable|string|max:150',
+        ]);
+
+        $raw = trim((string) $request->input('qr_code'));
+        $nomor = Str::startsWith($raw, 'WM-MEM:') ? trim(Str::after($raw, 'WM-MEM:')) : $raw;
+
+        $member = LibraryMember::with('user')
+            ->where('nomor_anggota', $nomor)
+            ->first();
+
+        if (! $member || ! $member->user) {
+            return response()->json([
+                'ok' => false,
+                'message' => "Kartu anggota '{$nomor}' tidak ditemukan dalam sistem.",
+            ], 404);
+        }
+
+        if ($member->status !== 'aktif') {
+            return response()->json([
+                'ok' => false,
+                'message' => "Keanggotaan {$member->user->nama_lengkap} berstatus nonaktif.",
+            ], 422);
+        }
+
+        $user = $member->user;
+        $tipe = $member->tipe_anggota === 'siswa' ? 'siswa' : 'guru';
+        $identitas = $tipe === 'guru'
+            ? ($user->nip ?: $user->username)
+            : trim(($user->nis ?: $user->username).' '.($user->kelas ? '('.$user->kelas.')' : ''));
+
+        $visit = LibraryVisit::create([
+            'user_id' => $user->id,
+            'nama_pengunjung' => $user->nama_lengkap,
+            'tipe_pengunjung' => $tipe,
+            'identitas' => $identitas !== '' ? $identitas : $member->nomor_anggota,
+            'keperluan' => trim((string) $request->input('keperluan')) ?: 'Membaca di Tempat',
+            'sumber' => 'scan_qr',
+            'visited_at' => now(),
+        ]);
+
+        return response()->json([
+            'ok' => true,
+            'message' => "Kunjungan {$user->nama_lengkap} ({$member->nomor_anggota}) berhasil dicatat!",
+            'visit' => [
+                'nama' => $visit->nama_pengunjung,
+                'tipe' => ucfirst($visit->tipe_pengunjung),
+                'identitas' => $visit->identitas,
+                'waktu' => $visit->visited_at->format('d/m/Y H:i'),
+            ],
+        ]);
     }
 
     public function exportPdfReport(Request $request)

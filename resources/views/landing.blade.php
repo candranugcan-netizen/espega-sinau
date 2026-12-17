@@ -178,12 +178,12 @@
 
 <!-- Hero Section (Full-Screen Mobile & Desktop Blue-Accented Blurred Photo Slideshow) -->
 <section id="beranda" class="relative overflow-hidden bg-brand-700 border-b border-brand-800 min-h-[calc(100svh-4rem)] sm:min-h-[calc(100vh-5rem)] flex items-center py-10 sm:py-16">
-    <!-- Background Slideshow Foto Blur Aksen Biru -->
+    <!-- Background Slideshow Foto Aksen Biru -->
     <div id="heroBgSlideshow" class="absolute inset-0 z-0 overflow-hidden pointer-events-none select-none">
         @foreach($heroPhotos ?? [asset('assets/img/logo-espega.png')] as $idx => $photoUrl)
             <img src="{{ $photoUrl }}"
                  alt="Suasana SMP Negeri 3 Ngawen"
-                 class="hero-bg-slide absolute inset-0 w-full h-full object-cover scale-105 blur-[2px] brightness-105 transition-opacity duration-1000 {{ $idx === 0 ? 'opacity-100' : 'opacity-0' }}">
+                 class="hero-bg-slide absolute inset-0 w-full h-full object-cover object-center transition-opacity duration-1000 {{ $idx === 0 ? 'opacity-100' : 'opacity-0' }}">
         @endforeach
         <div class="absolute inset-0 bg-brand-700/60"></div>
     </div>
@@ -351,11 +351,11 @@
 
             <!-- Berita Utama (Featured Spotlight Card) -->
             <article class="bg-slate-50 rounded-2xl sm:rounded-3xl border border-slate-200 overflow-hidden shadow-sm hover:border-brand-300 transition-colors grid lg:grid-cols-12 group">
-                <div class="lg:col-span-7 relative bg-slate-200 min-h-[220px] sm:min-h-[320px] overflow-hidden">
+                <div class="lg:col-span-7 relative bg-slate-200 h-56 sm:h-72 lg:h-[360px] overflow-hidden">
                     @if($featuredBerita->gambar)
-                        <img src="{{ asset($featuredBerita->gambar) }}" alt="{{ $featuredBerita->judul }}" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500">
+                        <img src="{{ asset($featuredBerita->gambar) }}" alt="{{ $featuredBerita->judul }}" class="absolute inset-0 w-full h-full object-cover object-center group-hover:scale-105 transition-transform duration-500">
                     @else
-                        <div class="w-full h-full flex items-center justify-center bg-brand-50 text-brand-400">
+                        <div class="absolute inset-0 w-full h-full flex items-center justify-center bg-brand-50 text-brand-400">
                             <i class="fa-solid fa-newspaper text-6xl"></i>
                         </div>
                     @endif
@@ -455,7 +455,7 @@
                                 @endif
                             </div>
                             @else
-                            <div class="h-36 sm:h-40 bg-slate-100 flex items-center justify-center text-slate-400 border-b border-slate-100 relative">
+                            <div class="h-44 sm:h-48 bg-slate-100 flex items-center justify-center text-slate-400 border-b border-slate-100 relative">
                                 <i class="fa-solid fa-newspaper text-3xl"></i>
                                 @if($item->academicYear)
                                 <span class="absolute bottom-2 left-2 px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-slate-900/80 text-white backdrop-blur-sm">

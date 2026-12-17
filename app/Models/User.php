@@ -9,6 +9,7 @@ use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Str;
 
 class User extends Authenticatable
 {
@@ -53,7 +54,7 @@ class User extends Authenticatable
         static::saving(function ($user) {
             // Pastikan password selalu terisi dan ter-hash
             if (empty($user->password)) {
-                $secret = ! empty($user->token) ? $user->token : ($user->username ?: '123456');
+                $secret = ! empty($user->token) ? $user->token : Str::random(16);
                 $user->password = $secret; // Melewati setPasswordAttribute sehingga otomatis di-hash
             }
         });

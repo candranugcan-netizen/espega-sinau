@@ -32,9 +32,7 @@ class OsisPublicController extends Controller
             return null;
         }
 
-        return User::where('id', $voterId)
-            ->whereIn('role_id', [2, 3])
-            ->first();
+        return User::with('role')->find($voterId);
     }
 
     private function totalEligibleVotersCount(): int
@@ -50,9 +48,9 @@ class OsisPublicController extends Controller
             })
             ->count();
 
-        $guruCount = User::where('role_id', 2)->count();
+        $staffCount = User::where('role_id', '!=', 3)->count();
 
-        return $siswaCount + $guruCount;
+        return $siswaCount + $staffCount;
     }
 
     /**
@@ -124,15 +122,15 @@ class OsisPublicController extends Controller
             })
             ->first();
 
-        // 2. Jika bukan siswa, cari guru berdasarkan username (nama depan) atau kata pertama nama_lengkap
+        // 2. Jika bukan siswa, cari guru/pegawai (role selain siswa) berdasarkan username atau kata pertama nama_lengkap
         if (! $voter) {
             $inputLower = mb_strtolower($identitas);
-            $voter = User::where('role_id', 2)
+            $voter = User::where('role_id', '!=', 3)
                 ->whereRaw('LOWER(username) = ?', [$inputLower])
                 ->first();
 
             if (! $voter) {
-                $voter = User::where('role_id', 2)->get()->first(function ($g) use ($inputLower) {
+                $voter = User::where('role_id', '!=', 3)->get()->first(function ($g) use ($inputLower) {
                     $firstName = mb_strtolower(explode(' ', trim((string) $g->nama_lengkap))[0] ?? '');
 
                     return $firstName !== '' && $firstName === $inputLower;
@@ -221,12 +219,21 @@ class OsisPublicController extends Controller
                 return false;
             }
 
+            $roleLabel = match (true) {
+                $voter->isKepalaSekolah() => 'Kepala Sekolah',
+                $voter->isTataUsaha() => 'Tata Usaha',
+                $voter->isPerpustakaan() => 'Perpustakaan',
+                $voter->isAdmin() => 'Administrator',
+                $voter->isGuru() => 'Guru',
+                default => ucwords(str_replace('_', ' ', (string) ($voter->role?->nama_role ?? 'Pegawai'))),
+            };
+
             OsisVote::create([
                 'osis_election_id' => $election->id,
                 'osis_candidate_id' => $candidate->id,
                 'user_id' => $voter->id,
-                'nis_pemilih' => $voter->isGuru() ? ($voter->nip ?: $voter->username) : ($voter->nis ?: $voter->username),
-                'kelas_pemilih' => $voter->isGuru() ? 'Guru' : $voter->kelas,
+                'nis_pemilih' => $voter->isSiswa() ? ($voter->nis ?: $voter->username) : ($voter->nip ?: $voter->username),
+                'kelas_pemilih' => $voter->isSiswa() ? $voter->kelas : $roleLabel,
                 'voted_at' => now(),
             ]);
 

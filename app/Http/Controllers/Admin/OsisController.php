@@ -51,8 +51,8 @@ class OsisController extends Controller
             })
             ->count();
 
-        $guruDpt = User::where('role_id', 2)->count();
-        $totalDpt = $siswaDpt + $guruDpt;
+        $staffDpt = User::where('role_id', '!=', 3)->count();
+        $totalDpt = $siswaDpt + $staffDpt;
 
         $totalSuara = $selectedElection ? $selectedElection->votes()->count() : 0;
         $belumMemilih = max(0, $totalDpt - $totalSuara);

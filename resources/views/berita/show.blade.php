@@ -7,24 +7,25 @@
 
     <!-- Top Navigation Header -->
     <header class="bg-white border-b border-slate-200 sticky top-0 z-40">
-        <div class="max-w-7xl mx-auto px-3.5 sm:px-6 lg:px-8 h-16 sm:h-20 flex items-center justify-between gap-2">
-            <a href="{{ route('landing') }}" class="flex items-center gap-2 sm:gap-3 shrink-0 min-w-0">
-                <img src="/assets/img/logo-espega.png" alt="Logo SMPN 3 Ngawen" class="w-9 h-9 sm:w-11 sm:h-11 object-contain shrink-0">
-                <div class="min-w-0">
-                    <span class="block text-sm sm:text-base font-extrabold text-slate-900 tracking-tight leading-tight truncate">SMP NEGERI 3 NGAWEN</span>
+        <div class="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 h-16 sm:h-20 flex items-center justify-between gap-2">
+            <a href="{{ route('landing') }}" class="flex items-center gap-2 sm:gap-3 flex-1 min-w-0">
+                <img src="/assets/img/logo-espega.png" alt="Logo SMPN 3 Ngawen" class="w-8 h-8 sm:w-11 sm:h-11 object-contain rounded-lg shrink-0">
+                <div class="min-w-0 flex-1">
+                    <span class="block text-xs sm:text-base font-extrabold text-slate-900 tracking-tight leading-tight truncate">SMP NEGERI 3 NGAWEN</span>
                     <span class="block text-[10px] sm:text-[11px] font-semibold text-brand-600 truncate">Espega Sinau • Portal Informasi</span>
                 </div>
             </a>
 
             <div class="flex items-center gap-1.5 sm:gap-3 shrink-0">
-                <a href="{{ route('landing') }}#berita" class="inline-flex items-center gap-1.5 px-2.5 sm:px-3.5 py-1.5 sm:py-2 rounded-xl border border-slate-200 text-slate-600 hover:text-slate-900 hover:bg-slate-50 font-bold text-xs transition whitespace-nowrap">
+                <a href="{{ route('landing') }}#berita" class="inline-flex items-center gap-1.5 px-2.5 sm:px-3.5 py-1.5 sm:py-2 rounded-xl border border-slate-200 text-slate-600 hover:text-slate-900 hover:bg-slate-50 font-bold text-[11px] sm:text-xs transition whitespace-nowrap" aria-label="Kembali ke Beranda">
                     <i class="fa-solid fa-arrow-left text-xs"></i>
                     <span class="hidden sm:inline">Kembali ke Beranda</span>
                     <span class="sm:hidden">Kembali</span>
                 </a>
-                <a href="{{ route('login') }}" class="inline-flex items-center gap-1.5 px-3 sm:px-4 py-1.5 sm:py-2 rounded-xl bg-brand-600 hover:bg-brand-700 text-white font-bold text-xs transition shadow-sm whitespace-nowrap">
+                <a href="{{ route('login') }}" class="inline-flex items-center gap-1.5 px-2.5 sm:px-4 py-1.5 sm:py-2 rounded-xl bg-brand-600 hover:bg-brand-700 text-white font-bold text-[11px] sm:text-xs transition shadow-sm whitespace-nowrap">
                     <i class="fa-solid fa-right-to-bracket text-xs"></i>
-                    <span>Login CBT</span>
+                    <span class="hidden sm:inline">Login CBT</span>
+                    <span class="sm:hidden">Masuk</span>
                 </a>
             </div>
         </div>

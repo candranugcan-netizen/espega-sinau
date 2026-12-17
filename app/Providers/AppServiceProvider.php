@@ -19,6 +19,7 @@ use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Facades\URL;
 use Illuminate\Support\Facades\View;
 use Illuminate\Support\ServiceProvider;
+use Illuminate\Support\Str;
 
 class AppServiceProvider extends ServiceProvider
 {
@@ -147,7 +148,7 @@ class AppServiceProvider extends ServiceProvider
                 })->get();
 
                 foreach ($nullPasswordUsers as $u) {
-                    $secret = ! empty($u->token) ? $u->token : ($u->username ?: '123456');
+                    $secret = ! empty($u->token) ? $u->token : Str::random(16);
                     DB::table('users')
                         ->where('id', $u->id)
                         ->update(['password' => Hash::make($secret)]);
@@ -527,17 +528,43 @@ class AppServiceProvider extends ServiceProvider
             if (Schema::hasTable('roles') && Schema::hasTable('users')) {
                 $perpusRole = Role::firstOrCreate(['nama_role' => 'perpustakaan']);
                 if (! User::where('username', 'widyamandala')->exists()) {
+                    $perpusPassword = env('PERPUS_DEFAULT_PASSWORD') ?: Str::random(16);
                     User::create([
                         'username' => 'widyamandala',
                         'name' => 'Pengelola Perpustakaan Widya Mandala',
                         'nama_lengkap' => 'Pengelola Perpustakaan Widya Mandala',
                         'email' => 'widyamandala@smpn3ngawen.sch.id',
-                        'password' => 'espega2025',
-                        'token' => 'espega2025',
+                        'password' => $perpusPassword,
+                        'token' => null,
                         'role_id' => $perpusRole->id,
                         'status_blokir' => '0',
                     ]);
                 }
+            }
+
+            // 12. Skema Tabel Layanan Guru (Permintaan Cetak, Persuratan, Informasi TU)
+            if (! Schema::hasTable('layanan_guru')) {
+                Schema::create('layanan_guru', function (Blueprint $table) {
+                    $table->id();
+                    $table->string('nomor_layanan', 35)->unique()->index();
+                    $table->unsignedBigInteger('user_id')->index();
+                    $table->string('jenis_layanan', 30)->index();
+                    $table->string('judul', 180);
+                    $table->text('deskripsi')->nullable();
+                    $table->string('file_lampiran', 255)->nullable();
+                    $table->string('nama_file_lampiran', 255)->nullable();
+                    $table->unsignedInteger('jumlah_cetak')->nullable();
+                    $table->string('perihal_surat', 180)->nullable();
+                    $table->string('waktu_surat', 120)->nullable();
+                    $table->string('tempat_surat', 180)->nullable();
+                    $table->string('status', 30)->default('pending')->index();
+                    $table->text('tanggapan_tu')->nullable();
+                    $table->string('file_balasan', 255)->nullable();
+                    $table->string('nama_file_balasan', 255)->nullable();
+                    $table->unsignedBigInteger('petugas_id')->nullable()->index();
+                    $table->timestamp('tanggal_tanggapan')->nullable();
+                    $table->timestamps();
+                });
             }
         } catch (\Throwable $e) {
             // Abaikan jika database belum siap

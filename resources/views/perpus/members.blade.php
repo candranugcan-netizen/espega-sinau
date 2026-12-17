@@ -11,11 +11,15 @@
             <p class="text-xs text-slate-500 mt-1">Data anggota terintegrasi otomatis dengan Data Siswa aktif dan Data Guru SMP Negeri 3 Ngawen.</p>
         </div>
         <div class="flex flex-wrap items-center gap-2">
+            <a href="{{ route('perpus.members.print_cards', request()->only(['q', 'tipe'])) }}" target="_blank" class="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 text-slate-800 font-bold text-xs shadow-sm transition">
+                <i class="fa-solid fa-id-card text-brand-600"></i>
+                <span>Cetak Kartu QR</span>
+            </a>
             <form action="{{ route('perpus.members.sync') }}" method="POST" onsubmit="return confirm('Daftarkan seluruh siswa aktif dan guru yang belum terdaftar sebagai anggota perpustakaan?')">
                 @csrf
                 <button type="submit" class="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-bold text-xs shadow-sm transition">
                     <i class="fa-solid fa-arrows-rotate"></i>
-                    <span>Sinkron Semua Siswa &amp; Guru</span>
+                    <span>Sinkron Semua Siswa &amp; Pegawai</span>
                 </button>
             </form>
             <button type="button" onclick="openModal('addMemberModal')" class="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-brand-600 hover:bg-brand-700 text-white font-bold text-xs shadow-sm transition">
@@ -46,9 +50,9 @@
             <div class="text-[11px] text-slate-400 mt-0.5">Terdaftar dari data siswa</div>
         </div>
         <div class="bg-white rounded-2xl p-4 border border-slate-200 shadow-sm">
-            <div class="text-[10px] font-bold text-slate-500 uppercase tracking-wider">Anggota Guru</div>
+            <div class="text-[10px] font-bold text-slate-500 uppercase tracking-wider">Anggota Guru &amp; Pegawai</div>
             <div class="text-2xl font-extrabold text-slate-900 font-mono mt-1">{{ number_format($totalGuruAnggota) }}</div>
-            <div class="text-[11px] text-slate-400 mt-0.5">Terdaftar dari data guru</div>
+            <div class="text-[11px] text-slate-400 mt-0.5">Terdaftar dari data pegawai</div>
         </div>
         <div class="bg-white rounded-2xl p-4 border border-slate-200 shadow-sm col-span-2 sm:col-span-1">
             <div class="text-[10px] font-bold text-slate-500 uppercase tracking-wider">Belum Terdaftar</div>
@@ -62,9 +66,9 @@
         <form method="GET" action="{{ route('perpus.members') }}" class="grid grid-cols-1 sm:grid-cols-3 gap-3">
             <input type="text" name="q" value="{{ request('q') }}" placeholder="Cari nama, nomor anggota, NIS, kelas..." class="px-3.5 py-2 rounded-xl border border-slate-200 text-xs focus:ring-2 focus:ring-brand-500 focus:outline-none">
             <select name="tipe" onchange="this.form.submit()" class="px-3.5 py-2 rounded-xl border border-slate-200 text-xs bg-white focus:ring-2 focus:ring-brand-500 focus:outline-none">
-                <option value="">Semua Tipe (Siswa &amp; Guru)</option>
+                <option value="">Semua Tipe (Siswa &amp; Pegawai)</option>
                 <option value="siswa" {{ request('tipe') == 'siswa' ? 'selected' : '' }}>Anggota Siswa</option>
-                <option value="guru" {{ request('tipe') == 'guru' ? 'selected' : '' }}>Anggota Guru</option>
+                <option value="guru" {{ request('tipe') == 'guru' ? 'selected' : '' }}>Anggota Guru &amp; Pegawai</option>
             </select>
             <div class="flex gap-2">
                 <button type="submit" class="flex-1 py-2 px-3 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-bold text-xs">Cari</button>
@@ -95,8 +99,11 @@
                         <td class="px-5 py-3.5 font-mono font-bold text-brand-700">{{ $m->nomor_anggota }}</td>
                         <td class="px-4 py-3.5 font-bold text-slate-900">{{ $m->user?->nama_lengkap ?? '-' }}</td>
                         <td class="px-4 py-3.5">
-                            @if($m->tipe_anggota === 'guru')
-                                <span class="px-2 py-0.5 rounded bg-slate-900 text-white text-[10px] font-bold uppercase">Guru</span>
+                            @if($m->tipe_anggota === 'guru' || $m->tipe_anggota === 'pegawai')
+                                @php
+                                    $pegawaiLabel = $m->user?->isKepalaSekolah() ? 'Kepala Sekolah' : ($m->user?->isTataUsaha() ? 'Tata Usaha' : ($m->user?->isPerpustakaan() ? 'Perpustakaan' : ($m->user?->isAdmin() ? 'Admin' : 'Guru')));
+                                @endphp
+                                <span class="px-2 py-0.5 rounded bg-slate-900 text-white text-[10px] font-bold uppercase">{{ $pegawaiLabel }}</span>
                                 <span class="ml-1 text-slate-500 font-mono text-[11px]">{{ $m->user?->nip ?: $m->user?->username }}</span>
                             @else
                                 <span class="px-2 py-0.5 rounded bg-brand-50 text-brand-700 border border-brand-200 text-[10px] font-bold uppercase">Siswa</span>
@@ -111,6 +118,9 @@
                         </td>
                         <td class="px-5 py-3.5 text-right">
                             <div class="inline-flex items-center gap-1.5">
+                                <a href="{{ route('perpus.members.print_cards', ['member_id' => $m->id]) }}" target="_blank" class="px-2.5 py-1.5 rounded-lg bg-blue-50 hover:bg-blue-100 text-brand-700 font-bold text-[11px] transition" title="Cetak Kartu QR Anggota">
+                                    <i class="fa-solid fa-qrcode mr-1"></i>Kartu
+                                </a>
                                 <form action="{{ route('perpus.members.toggle', $m) }}" method="POST">
                                     @csrf
                                     <button type="submit" class="px-2.5 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-[11px] transition">
@@ -153,10 +163,13 @@
             <div>
                 <label class="block font-bold text-slate-700 uppercase mb-1">Pilih Siswa / Guru <span class="text-rose-500">*</span></label>
                 <select name="user_id" required class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-white focus:ring-2 focus:ring-brand-500 focus:outline-none">
-                    <option value="">-- Pilih dari Data Siswa / Guru --</option>
+                    <option value="">-- Pilih dari Data Siswa / Pegawai --</option>
                     @foreach($unregisteredUsers as $u)
+                        @php
+                            $uRoleLabel = $u->isSiswa() ? ('SISWA ' . ($u->kelas ?: '')) : strtoupper(str_replace('_', ' ', (string) ($u->role?->nama_role ?? 'GURU')));
+                        @endphp
                         <option value="{{ $u->id }}">
-                            [{{ $u->role_id === 2 ? 'GURU' : 'SISWA ' . ($u->kelas ?: '') }}] {{ $u->nama_lengkap }} ({{ $u->nis ?: $u->username }})
+                            [{{ $uRoleLabel }}] {{ $u->nama_lengkap }} ({{ $u->nis ?: $u->username }})
                         </option>
                     @endforeach
                 </select>

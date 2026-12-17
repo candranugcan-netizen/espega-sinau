@@ -43,13 +43,13 @@ class LoginController extends Controller
         if (!empty($user->password) && Hash::check($tokenInput, $user->password)) {
             $isMatched = true;
         }
-        // 2. Verifikasi dengan token siswa / legacy token (auto-rehash password ke DB)
-        elseif (!empty($user->token) && $user->token === $tokenInput) {
+        // 2. Verifikasi dengan token khusus siswa (auto-rehash password ke DB)
+        elseif ($user->isSiswa() && !empty($user->token) && hash_equals((string) $user->token, $tokenInput)) {
             $isMatched = true;
             $user->update(['password' => $tokenInput]); // otomatis di-hash oleh mutator User
         }
-        // 3. Fallback jika masih ada string plaintext di kolom password (langsung auto-hash ke DB)
-        elseif (!empty($user->password) && $user->password === $tokenInput) {
+        // 3. Fallback jika masih ada string plaintext (non-bcrypt) di kolom password (langsung auto-hash ke DB)
+        elseif (!empty($user->password) && !str_starts_with($user->password, '$2y$') && !str_starts_with($user->password, '$2a$') && hash_equals((string) $user->password, $tokenInput)) {
             $isMatched = true;
             $user->update(['password' => $tokenInput]); // otomatis di-hash oleh mutator User
         }
@@ -86,7 +86,7 @@ class LoginController extends Controller
         } elseif ($user->isKepalaSekolah()) {
             return redirect()->route('kepsek.dashboard');
         } elseif ($user->isTataUsaha()) {
-            return redirect()->route('admin.users.siswa');
+            return redirect()->route('tu.dashboard');
         } elseif ($user->isPerpustakaan()) {
             return redirect()->route('perpus.dashboard');
         } elseif ($user->isGuru()) {

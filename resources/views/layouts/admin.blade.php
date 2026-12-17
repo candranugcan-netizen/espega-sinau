@@ -44,7 +44,13 @@
                     <span>Dashboard</span>
                 </a>
             @elseif(auth()->user()?->isTataUsaha())
-                <div class="text-[11px] font-bold text-slate-500 uppercase tracking-wider px-3 mb-2">Tata Usaha</div>
+                <div class="text-[11px] font-bold text-slate-500 uppercase tracking-wider px-3 mb-2">Utama</div>
+                <a href="{{ route('tu.dashboard') }}" class="flex items-center gap-3 px-3.5 py-2.5 rounded-xl transition-colors {{ request()->routeIs('tu.dashboard') ? 'bg-brand-600 text-white font-bold shadow-sm' : 'hover:bg-slate-800 text-slate-400 hover:text-white' }}">
+                    <i class="fa-solid fa-gauge-high w-5 text-center"></i>
+                    <span>Dashboard TU</span>
+                </a>
+
+                <div class="text-[11px] font-bold text-slate-500 uppercase tracking-wider px-3 mt-5 mb-2">Kesiswaan &amp; Kepegawaian</div>
                 <a href="{{ route('admin.users.siswa') }}" class="flex items-center gap-3 px-3.5 py-2.5 rounded-xl transition-colors {{ request()->routeIs('admin.users.siswa') ? 'bg-brand-600 text-white font-bold shadow-sm' : 'hover:bg-slate-800 text-slate-400 hover:text-white' }}">
                     <i class="fa-solid fa-user-graduate w-5 text-center"></i>
                     <span>Data Siswa</span>
@@ -61,9 +67,25 @@
                     <i class="fa-solid fa-graduation-cap w-5 text-center"></i>
                     <span>Buku Induk Alumni</span>
                 </a>
+
+                <div class="text-[11px] font-bold text-slate-500 uppercase tracking-wider px-3 mt-5 mb-2">Layanan &amp; Informasi</div>
+                <a href="{{ route('tu.layanan.index') }}" class="flex items-center justify-between px-3.5 py-2.5 rounded-xl transition-colors {{ request()->routeIs('tu.layanan.*') ? 'bg-brand-600 text-white font-bold shadow-sm' : 'hover:bg-slate-800 text-slate-400 hover:text-white' }}">
+                    <div class="flex items-center gap-3 min-w-0">
+                        <i class="fa-solid fa-print w-5 text-center"></i>
+                        <span class="truncate">Layanan Guru</span>
+                    </div>
+                    <span id="tuLayananBadgeWrap">
+                        @php
+                            $pendingLayananGuruCount = \Illuminate\Support\Facades\Schema::hasTable('layanan_guru') ? \App\Models\LayananGuru::where('status', 'pending')->count() : 0;
+                        @endphp
+                        @if($pendingLayananGuruCount > 0)
+                            <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-500 text-slate-950 shrink-0">{{ $pendingLayananGuruCount }}</span>
+                        @endif
+                    </span>
+                </a>
                 <a href="{{ route('admin.berita.index') }}" class="flex items-center gap-3 px-3.5 py-2.5 rounded-xl transition-colors {{ request()->routeIs('admin.berita.*') ? 'bg-brand-600 text-white font-bold shadow-sm' : 'hover:bg-slate-800 text-slate-400 hover:text-white' }}">
                     <i class="fa-solid fa-newspaper w-5 text-center"></i>
-                    <span>Berita & Buku Harian</span>
+                    <span>Berita &amp; Buku Harian</span>
                 </a>
                 <a href="{{ route('admin.permohonan.index') }}" class="flex items-center justify-between px-3.5 py-2.5 rounded-xl transition-colors {{ request()->routeIs('admin.permohonan.*') ? 'bg-brand-600 text-white font-bold shadow-sm' : 'hover:bg-slate-800 text-slate-400 hover:text-white' }}">
                     <div class="flex items-center gap-3 min-w-0">

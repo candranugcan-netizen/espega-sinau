@@ -41,6 +41,14 @@
                 <span>Hasil & Nilai Siswa</span>
             </a>
 
+            <div class="text-[11px] font-bold text-slate-500 uppercase tracking-wider px-3 mt-4 sm:mt-6 mb-2">Layanan Tata Usaha</div>
+            <a href="{{ route('guru.layanan.index') }}" class="flex items-center justify-between px-3.5 py-2.5 rounded-xl transition-colors {{ request()->routeIs('guru.layanan.*') ? 'bg-cyan-600 text-white font-bold' : 'hover:bg-slate-800 text-slate-400 hover:text-white' }}">
+                <div class="flex items-center gap-3 min-w-0">
+                    <i class="fa-solid fa-print w-5 text-center"></i>
+                    <span class="truncate">Layanan Guru (TU)</span>
+                </div>
+            </a>
+
         </nav>
 
         <!-- Sidebar Footer -->

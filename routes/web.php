@@ -223,6 +223,16 @@ Route::prefix('kepala-sekolah')->name('kepsek.')->middleware(['auth', 'role:kepa
     Route::get('/dashboard', [Admin\DashboardController::class, 'kepalaSekolah'])->name('dashboard');
 });
 
+// 3A2. Modul Khusus Tata Usaha (Dashboard & Layanan Guru)
+Route::prefix('tata-usaha')->name('tu.')->middleware(['auth', 'role:tata_usaha'])->group(function () {
+    Route::get('/dashboard', [Admin\DashboardController::class, 'tataUsaha'])->name('dashboard');
+    Route::get('/layanan-guru', [Admin\LayananGuruController::class, 'index'])->name('layanan.index');
+    Route::put('/layanan-guru/{layanan}', [Admin\LayananGuruController::class, 'update'])->name('layanan.update');
+    Route::get('/layanan-guru/{layanan}/lampiran', [Admin\LayananGuruController::class, 'downloadLampiran'])->name('layanan.download_lampiran');
+    Route::get('/layanan-guru/{layanan}/balasan', [Admin\LayananGuruController::class, 'downloadBalasan'])->name('layanan.download_balasan');
+    Route::delete('/layanan-guru/{layanan}', [Admin\LayananGuruController::class, 'destroy'])->name('layanan.destroy');
+});
+
 // 3B. Modul Khusus Pengelola Perpustakaan Widya Mandala (Terpisah dari Admin)
 Route::prefix('panel-perpus')->name('perpus.')->middleware(['auth', 'role:perpustakaan'])->group(function () {
     Route::get('/', [PerpusDashboardController::class, 'dashboard'])->name('dashboard');
@@ -231,12 +241,16 @@ Route::prefix('panel-perpus')->name('perpus.')->middleware(['auth', 'role:perpus
     Route::get('/books', [PerpusDashboardController::class, 'books'])->name('books');
     Route::post('/books', [PerpusDashboardController::class, 'storeBook'])->name('books.store');
     Route::post('/books/import', [PerpusDashboardController::class, 'importBooks'])->name('books.import');
+    Route::get('/books/export', [PerpusDashboardController::class, 'exportBooks'])->name('books.export');
+    Route::get('/books/print-labels', [PerpusDashboardController::class, 'printBookLabels'])->name('books.print_labels');
+    Route::get('/books/print-qr-labels', [PerpusDashboardController::class, 'printBookQrLabels'])->name('books.print_qr_labels');
     Route::get('/books/template', [PerpusDashboardController::class, 'templateBooks'])->name('books.template');
     Route::put('/books/{book}', [PerpusDashboardController::class, 'updateBook'])->name('books.update');
     Route::delete('/books/{book}', [PerpusDashboardController::class, 'destroyBook'])->name('books.destroy');
 
     // Kelola Anggota Perpustakaan (Siswa & Guru)
     Route::get('/members', [PerpusDashboardController::class, 'members'])->name('members');
+    Route::get('/members/print-cards', [PerpusDashboardController::class, 'printMemberCards'])->name('members.print_cards');
     Route::post('/members/sync', [PerpusDashboardController::class, 'syncMembers'])->name('members.sync');
     Route::post('/members', [PerpusDashboardController::class, 'storeMember'])->name('members.store');
     Route::post('/members/{member}/toggle', [PerpusDashboardController::class, 'toggleMemberStatus'])->name('members.toggle');
@@ -251,6 +265,7 @@ Route::prefix('panel-perpus')->name('perpus.')->middleware(['auth', 'role:perpus
     // Buku Tamu, Rekap Pengunjung & Export PDF
     Route::get('/visitors', [PerpusDashboardController::class, 'visitors'])->name('visitors');
     Route::post('/visitors', [PerpusDashboardController::class, 'storeVisitManual'])->name('visitors.store');
+    Route::post('/visitors/scan-qr', [PerpusDashboardController::class, 'scanVisitQr'])->name('visitors.scan_qr');
     Route::delete('/visitors/{visit}', [PerpusDashboardController::class, 'destroyVisit'])->name('visitors.destroy');
     Route::get('/reports/pdf', [PerpusDashboardController::class, 'exportPdfReport'])->name('reports.pdf');
 });
@@ -296,6 +311,13 @@ Route::prefix('guru')->name('guru.')->middleware(['auth', 'role:guru'])->group(f
     Route::put('/berita/{berita}', [Guru\BeritaController::class, 'update'])->name('berita.update');
     Route::post('/berita/{berita}/toggle-web', [Guru\BeritaController::class, 'toggleWeb'])->name('berita.toggle_web');
     Route::delete('/berita/{berita}', [Guru\BeritaController::class, 'destroy'])->name('berita.destroy');
+
+    // Layanan Guru ke Tata Usaha (Cetak Dokumen, Persuratan, Informasi)
+    Route::get('/layanan-guru', [Guru\LayananGuruController::class, 'index'])->name('layanan.index');
+    Route::post('/layanan-guru', [Guru\LayananGuruController::class, 'store'])->name('layanan.store');
+    Route::get('/layanan-guru/{layanan}/lampiran', [Guru\LayananGuruController::class, 'downloadLampiran'])->name('layanan.download_lampiran');
+    Route::get('/layanan-guru/{layanan}/balasan', [Guru\LayananGuruController::class, 'downloadBalasan'])->name('layanan.download_balasan');
+    Route::delete('/layanan-guru/{layanan}', [Guru\LayananGuruController::class, 'destroy'])->name('layanan.destroy');
 });
 
 // 5. Modul Siswa (CBT Engine)

@@ -5,8 +5,10 @@ namespace App\Http\Controllers\Admin;
 use App\Http\Controllers\Controller;
 use App\Models\AcademicYear;
 use App\Models\BankSoal;
+use App\Models\Berita;
 use App\Models\Exam;
 use App\Models\ExamSession;
+use App\Models\LayananGuru;
 use App\Models\PermohonanInformasi;
 use App\Models\Question;
 use App\Models\Rombel;
@@ -125,6 +127,57 @@ class DashboardController extends Controller
             'avgNilai',
             'pendingPermohonan',
             'ujianTerbaru'
+        ));
+    }
+
+    public function tataUsaha()
+    {
+        $activeYear = AcademicYear::getActive();
+
+        $totalSiswaAktif = User::where('role_id', 3)
+            ->where(function ($q) {
+                $q->where('status_siswa', 'aktif')
+                    ->orWhereNull('status_siswa');
+            })
+            ->where('kelas', '!=', 'Alumni')
+            ->count();
+
+        $totalAlumni = User::where('role_id', 3)
+            ->where(function ($q) {
+                $q->where('status_siswa', 'alumni')
+                    ->orWhere('kelas', 'Alumni')
+                    ->orWhereNotNull('tahun_lulus_id');
+            })
+            ->count();
+
+        $totalPegawai = User::where('role_id', '!=', 3)->count();
+        $totalBerita = Berita::count();
+        $pendingLayananGuru = LayananGuru::where('status', 'pending')->count();
+        $diprosesLayananGuru = LayananGuru::where('status', 'diproses')->count();
+        $pendingPermohonan = PermohonanInformasi::where('status', 'pending')->count();
+
+        $layananTerbaru = LayananGuru::with('guru')
+            ->orderByRaw("CASE WHEN status = 'pending' THEN 0 WHEN status = 'diproses' THEN 1 ELSE 2 END ASC")
+            ->orderBy('id', 'desc')
+            ->take(6)
+            ->get();
+
+        $permohonanTerbaru = PermohonanInformasi::orderByRaw("CASE WHEN status = 'pending' THEN 0 ELSE 1 END ASC")
+            ->orderBy('id', 'desc')
+            ->take(6)
+            ->get();
+
+        return view('tu.dashboard', compact(
+            'activeYear',
+            'totalSiswaAktif',
+            'totalAlumni',
+            'totalPegawai',
+            'totalBerita',
+            'pendingLayananGuru',
+            'diprosesLayananGuru',
+            'pendingPermohonan',
+            'layananTerbaru',
+            'permohonanTerbaru'
         ));
     }
 }

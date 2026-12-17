@@ -10,10 +10,16 @@
             <h2 class="text-xl font-bold text-slate-900">Sirkulasi Perpustakaan Widya Mandala</h2>
             <p class="text-xs text-slate-500 mt-1">Catat peminjaman buku, perpanjangan masa pinjam, dan pengembalian koleksi anggota.</p>
         </div>
-        <button type="button" onclick="openModal('addLoanModal')" class="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-brand-600 hover:bg-brand-700 text-white font-bold text-xs shadow-sm transition">
-            <i class="fa-solid fa-plus"></i>
-            <span>Catat Peminjaman Baru</span>
-        </button>
+        <div class="flex flex-wrap items-center gap-2">
+            <button type="button" onclick="openLoanWithScan()" class="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs shadow-sm transition">
+                <i class="fa-solid fa-qrcode"></i>
+                <span>Scan QR Pinjam</span>
+            </button>
+            <button type="button" onclick="openModal('addLoanModal')" class="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-brand-600 hover:bg-brand-700 text-white font-bold text-xs shadow-sm transition">
+                <i class="fa-solid fa-plus"></i>
+                <span>Catat Peminjaman Baru</span>
+            </button>
+        </div>
     </div>
 
     @if(session('success'))
@@ -145,12 +151,32 @@
 
         <form action="{{ route('perpus.circulation.store') }}" method="POST" class="space-y-4 text-xs">
             @csrf
+
+            <!-- Scan QR Cepat (Kartu Anggota & QR Buku 4x4) -->
+            <div class="p-3.5 rounded-2xl bg-slate-50 border border-slate-200 space-y-2.5">
+                <div class="flex items-center justify-between">
+                    <span class="font-bold text-slate-800 flex items-center gap-1.5">
+                        <i class="fa-solid fa-qrcode text-emerald-600"></i>
+                        <span>Scan QR Anggota &amp; QR Buku</span>
+                    </span>
+                    <button type="button" onclick="toggleLoanQrCamera()" class="px-2.5 py-1 rounded-lg bg-white border border-slate-200 hover:bg-slate-100 text-slate-700 font-bold text-[11px]">
+                        <i class="fa-solid fa-camera mr-1 text-emerald-600"></i><span id="loanCameraBtnText">Kamera</span>
+                    </button>
+                </div>
+                <div class="flex gap-2">
+                    <input type="text" id="loanQrInput" placeholder="Scan QR Kartu Anggota atau QR Buku lalu Enter..." class="flex-1 px-3 py-2 rounded-xl border border-slate-200 bg-white font-mono text-xs focus:ring-2 focus:ring-emerald-500 focus:outline-none">
+                    <button type="button" onclick="applyLoanQr()" class="px-3 py-2 rounded-xl bg-slate-900 text-white font-bold text-[11px]">Terapkan</button>
+                </div>
+                <div id="loanQrReader" class="hidden rounded-xl overflow-hidden border border-slate-200"></div>
+                <div id="loanQrStatus" class="hidden text-[11px] font-semibold"></div>
+            </div>
+
             <div>
                 <label class="block font-bold text-slate-700 uppercase mb-1">Anggota Peminjam <span class="text-rose-500">*</span></label>
-                <select name="library_member_id" required class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-white focus:ring-2 focus:ring-brand-500 focus:outline-none">
+                <select name="library_member_id" id="loanMemberSelect" required class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-white focus:ring-2 focus:ring-brand-500 focus:outline-none">
                     <option value="">-- Pilih Anggota (Siswa / Guru) --</option>
                     @foreach($activeMembers as $m)
-                        <option value="{{ $m->id }}">
+                        <option value="{{ $m->id }}" data-nomor="{{ $m->nomor_anggota }}">
                             [{{ strtoupper($m->tipe_anggota) }}] {{ $m->user?->nama_lengkap ?? '-' }} ({{ $m->nomor_anggota }})
                         </option>
                     @endforeach
@@ -159,10 +185,10 @@
 
             <div>
                 <label class="block font-bold text-slate-700 uppercase mb-1">Buku yang Dipinjam <span class="text-rose-500">*</span></label>
-                <select name="library_book_id" required class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-white focus:ring-2 focus:ring-brand-500 focus:outline-none">
+                <select name="library_book_id" id="loanBookSelect" required class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-white focus:ring-2 focus:ring-brand-500 focus:outline-none">
                     <option value="">-- Pilih Koleksi Buku Tersedia --</option>
                     @foreach($availableBooks as $b)
-                        <option value="{{ $b->id }}">
+                        <option value="{{ $b->id }}" data-kode="{{ $b->kode_buku }}">
                             {{ $b->judul }} (Tersedia: {{ $b->stok_tersedia }} • {{ $b->rak }})
                         </option>
                     @endforeach
@@ -186,10 +212,119 @@
             </div>
 
             <div class="flex justify-end gap-2 pt-3 border-t border-slate-100">
-                <button type="button" onclick="closeModal('addLoanModal')" class="px-4 py-2 rounded-xl border border-slate-200 text-slate-600 font-bold">Batal</button>
+                <button type="button" onclick="stopLoanQrCamera(); closeModal('addLoanModal')" class="px-4 py-2 rounded-xl border border-slate-200 text-slate-600 font-bold">Batal</button>
                 <button type="submit" class="px-5 py-2 rounded-xl bg-brand-600 hover:bg-brand-700 text-white font-bold">Simpan Peminjaman</button>
             </div>
         </form>
     </div>
 </div>
+
+<script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
+<script>
+    let loanQrScanner = null;
+    let loanCameraRunning = false;
+
+    function openLoanWithScan() {
+        openModal('addLoanModal');
+        const input = document.getElementById('loanQrInput');
+        if (input) {
+            input.value = '';
+            setTimeout(() => input.focus(), 150);
+        }
+    }
+
+    document.getElementById('loanQrInput')?.addEventListener('keydown', function (e) {
+        if (e.key === 'Enter') {
+            e.preventDefault();
+            applyLoanQr();
+        }
+    });
+
+    function applyLoanQr(overrideCode = null) {
+        const input = document.getElementById('loanQrInput');
+        const raw = (overrideCode ?? input.value ?? '').trim();
+        const statusEl = document.getElementById('loanQrStatus');
+        if (!raw) return;
+
+        let matched = false;
+        statusEl.classList.remove('hidden', 'text-emerald-700', 'text-rose-600');
+
+        if (raw.startsWith('WM-BOOK:')) {
+            const bookId = raw.replace('WM-BOOK:', '').trim();
+            const bookSelect = document.getElementById('loanBookSelect');
+            const opt = Array.from(bookSelect.options).find(o => String(o.value) === bookId);
+            if (opt) {
+                bookSelect.value = opt.value;
+                matched = true;
+                statusEl.classList.add('text-emerald-700');
+                statusEl.textContent = 'Buku terpilih: ' + opt.text;
+            }
+        } else {
+            const nomor = raw.startsWith('WM-MEM:') ? raw.replace('WM-MEM:', '').trim() : raw;
+            const memberSelect = document.getElementById('loanMemberSelect');
+            const mOpt = Array.from(memberSelect.options).find(o => (o.dataset.nomor || '').toUpperCase() === nomor.toUpperCase());
+            if (mOpt) {
+                memberSelect.value = mOpt.value;
+                matched = true;
+                statusEl.classList.add('text-emerald-700');
+                statusEl.textContent = 'Anggota terpilih: ' + mOpt.text;
+            } else {
+                const bookSelect = document.getElementById('loanBookSelect');
+                const bOpt = Array.from(bookSelect.options).find(o => (o.dataset.kode || '').toUpperCase() === raw.toUpperCase());
+                if (bOpt) {
+                    bookSelect.value = bOpt.value;
+                    matched = true;
+                    statusEl.classList.add('text-emerald-700');
+                    statusEl.textContent = 'Buku terpilih: ' + bOpt.text;
+                }
+            }
+        }
+
+        if (!matched) {
+            statusEl.classList.add('text-rose-600');
+            statusEl.textContent = 'Kode QR tidak cocok dengan anggota aktif atau buku tersedia.';
+        } else {
+            input.value = '';
+        }
+    }
+
+    function toggleLoanQrCamera() {
+        if (loanCameraRunning) {
+            stopLoanQrCamera();
+        } else {
+            startLoanQrCamera();
+        }
+    }
+
+    function startLoanQrCamera() {
+        if (typeof Html5Qrcode === 'undefined') return;
+        const readerEl = document.getElementById('loanQrReader');
+        readerEl.classList.remove('hidden');
+        loanQrScanner = new Html5Qrcode('loanQrReader');
+        loanCameraRunning = true;
+        document.getElementById('loanCameraBtnText').textContent = 'Matikan';
+
+        loanQrScanner.start(
+            { facingMode: 'environment' },
+            { fps: 10, qrbox: { width: 200, height: 200 } },
+            (decodedText) => {
+                applyLoanQr(decodedText);
+                stopLoanQrCamera();
+            }
+        ).catch(() => {
+            stopLoanQrCamera();
+        });
+    }
+
+    function stopLoanQrCamera() {
+        const readerEl = document.getElementById('loanQrReader');
+        if (loanQrScanner && loanCameraRunning) {
+            loanQrScanner.stop().then(() => loanQrScanner.clear()).catch(() => {});
+        }
+        loanCameraRunning = false;
+        if (readerEl) readerEl.classList.add('hidden');
+        const btnText = document.getElementById('loanCameraBtnText');
+        if (btnText) btnText.textContent = 'Kamera';
+    }
+</script>
 @endsection

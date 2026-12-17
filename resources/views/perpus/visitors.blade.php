@@ -16,6 +16,10 @@
                 <i class="fa-solid fa-file-pdf text-rose-400"></i>
                 <span>Export PDF Lengkap</span>
             </a>
+            <button type="button" onclick="openScanVisitModal()" class="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs shadow-sm transition">
+                <i class="fa-solid fa-qrcode"></i>
+                <span>Scan QR Buku Tamu</span>
+            </button>
             <button type="button" onclick="openModal('addVisitModal')" class="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-brand-600 hover:bg-brand-700 text-white font-bold text-xs shadow-sm transition">
                 <i class="fa-solid fa-plus"></i>
                 <span>Catat Pengunjung Manual</span>
@@ -282,6 +286,50 @@
     </div>
 </div>
 
+<!-- Modal Scan QR Buku Tamu -->
+<div id="scanVisitModal" class="modal-overlay fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm hidden items-center justify-center p-4 overflow-y-auto" role="dialog" aria-modal="true">
+    <div class="modal-dialog bg-white rounded-3xl p-6 sm:p-7 max-w-md w-full shadow-2xl space-y-4 my-auto relative border border-slate-200">
+        <div class="flex items-center justify-between pb-3 border-b border-slate-100">
+            <h3 class="font-extrabold text-slate-900 text-base flex items-center gap-2">
+                <i class="fa-solid fa-qrcode text-emerald-600"></i>
+                <span>Scan QR Kartu Anggota</span>
+            </h3>
+            <button type="button" onclick="closeScanVisitModal()" class="w-8 h-8 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100 flex items-center justify-center"><i class="fa-solid fa-xmark"></i></button>
+        </div>
+
+        <div class="space-y-3 text-xs">
+            <div>
+                <label class="block font-bold text-slate-700 uppercase mb-1">Keperluan Kunjungan</label>
+                <select id="scanVisitKeperluan" class="w-full px-3.5 py-2 rounded-xl border border-slate-200 bg-white font-semibold focus:ring-2 focus:ring-emerald-500 focus:outline-none">
+                    <option value="Membaca di Tempat">Membaca di Tempat</option>
+                    <option value="Meminjam Buku">Meminjam Buku</option>
+                    <option value="Mengembalikan Buku">Mengembalikan Buku</option>
+                    <option value="Mengerjakan Tugas / Belajar">Mengerjakan Tugas / Belajar</option>
+                </select>
+            </div>
+
+            <div>
+                <label class="block font-bold text-slate-700 uppercase mb-1">Scan Barcode/QR Scanner atau Ketik Kode</label>
+                <div class="flex gap-2">
+                    <input type="text" id="scanVisitInput" placeholder="Arahkan scanner ke QR Kartu Anggota..." class="flex-1 px-3.5 py-2.5 rounded-xl border border-slate-200 font-mono text-xs focus:ring-2 focus:ring-emerald-500 focus:outline-none">
+                    <button type="button" onclick="submitScanVisit()" class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold">Catat</button>
+                </div>
+            </div>
+
+            <div class="pt-1">
+                <button type="button" id="btnToggleVisitCamera" onclick="toggleVisitQrCamera()" class="w-full py-2.5 rounded-xl border border-slate-200 bg-slate-50 hover:bg-slate-100 text-slate-700 font-bold flex items-center justify-center gap-2">
+                    <i class="fa-solid fa-camera text-emerald-600"></i>
+                    <span id="visitCameraBtnText">Aktifkan Kamera Scan QR</span>
+                </button>
+                <div id="visitQrReader" class="hidden mt-3 rounded-2xl overflow-hidden border border-slate-200"></div>
+            </div>
+
+            <div id="scanVisitFeedback" class="hidden p-3 rounded-xl text-xs font-semibold"></div>
+        </div>
+    </div>
+</div>
+
+<script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
 <script>
     function toggleManualGuestFields(selectEl) {
         const box = document.getElementById('manualGuestFields');
@@ -290,6 +338,106 @@
         } else {
             box.classList.remove('opacity-50');
         }
+    }
+
+    let visitQrScanner = null;
+    let visitCameraRunning = false;
+
+    function openScanVisitModal() {
+        openModal('scanVisitModal');
+        const input = document.getElementById('scanVisitInput');
+        if (input) {
+            input.value = '';
+            setTimeout(() => input.focus(), 150);
+        }
+    }
+
+    function closeScanVisitModal() {
+        stopVisitQrCamera();
+        closeModal('scanVisitModal');
+    }
+
+    document.getElementById('scanVisitInput')?.addEventListener('keydown', function (e) {
+        if (e.key === 'Enter') {
+            e.preventDefault();
+            submitScanVisit();
+        }
+    });
+
+    async function submitScanVisit(overrideCode = null) {
+        const input = document.getElementById('scanVisitInput');
+        const code = (overrideCode ?? input.value ?? '').trim();
+        const keperluan = document.getElementById('scanVisitKeperluan').value;
+        const feedback = document.getElementById('scanVisitFeedback');
+        if (!code) return;
+
+        try {
+            const res = await fetch("{{ route('perpus.visitors.scan_qr') }}", {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'Accept': 'application/json',
+                    'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').getAttribute('content')
+                },
+                body: JSON.stringify({ qr_code: code, keperluan })
+            });
+            const data = await res.json();
+
+            feedback.classList.remove('hidden', 'bg-emerald-50', 'text-emerald-800', 'bg-rose-50', 'text-rose-800');
+            if (res.ok && data.ok) {
+                feedback.classList.add('bg-emerald-50', 'text-emerald-800');
+                feedback.textContent = data.message;
+                input.value = '';
+                setTimeout(() => window.location.reload(), 900);
+            } else {
+                feedback.classList.add('bg-rose-50', 'text-rose-800');
+                feedback.textContent = data.message || 'Gagal mencatat kunjungan.';
+            }
+        } catch (_) {
+            feedback.classList.remove('hidden');
+            feedback.classList.add('bg-rose-50', 'text-rose-800');
+            feedback.textContent = 'Terjadi kesalahan jaringan saat memproses QR.';
+        }
+    }
+
+    function toggleVisitQrCamera() {
+        if (visitCameraRunning) {
+            stopVisitQrCamera();
+        } else {
+            startVisitQrCamera();
+        }
+    }
+
+    function startVisitQrCamera() {
+        if (typeof Html5Qrcode === 'undefined') return;
+        const readerEl = document.getElementById('visitQrReader');
+        readerEl.classList.remove('hidden');
+        visitQrScanner = new Html5Qrcode('visitQrReader');
+        visitCameraRunning = true;
+        document.getElementById('visitCameraBtnText').textContent = 'Matikan Kamera';
+
+        visitQrScanner.start(
+            { facingMode: 'environment' },
+            { fps: 10, qrbox: { width: 220, height: 220 } },
+            (decodedText) => {
+                stopVisitQrCamera();
+                document.getElementById('scanVisitInput').value = decodedText;
+                submitScanVisit(decodedText);
+            }
+        ).catch(() => {
+            stopVisitQrCamera();
+        });
+    }
+
+    function stopVisitQrCamera() {
+        const readerEl = document.getElementById('visitQrReader');
+        if (visitQrScanner && visitCameraRunning) {
+            visitQrScanner.stop().then(() => visitQrScanner.clear()).catch(() => {});
+        }
+        visitCameraRunning = false;
+        if (readerEl) readerEl.classList.add('hidden');
+        const btnText = document.getElementById('visitCameraBtnText');
+        if (btnText) btnText.textContent = 'Aktifkan Kamera Scan QR';
     }
 </script>
 @endsection

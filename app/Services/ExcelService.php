@@ -1074,6 +1074,94 @@ class ExcelService
     }
 
     /**
+     * Export Katalog Bibliografi & Koleksi Buku Perpustakaan (.xlsx)
+     */
+    public static function exportBooks(?string $q = null, ?string $kategori = null, ?string $rak = null)
+    {
+        self::loadLibraries();
+
+        $query = LibraryBook::withCount('activeLoans');
+
+        if (! empty($q)) {
+            $search = trim($q);
+            $query->where(function ($sq) use ($search) {
+                $sq->where('judul', 'LIKE', "%{$search}%")
+                    ->orWhere('pengarang', 'LIKE', "%{$search}%")
+                    ->orWhere('kode_buku', 'LIKE', "%{$search}%")
+                    ->orWhere('isbn', 'LIKE', "%{$search}%");
+            });
+        }
+
+        if (! empty($kategori)) {
+            $query->where('kategori', $kategori);
+        }
+
+        if (! empty($rak)) {
+            $query->where('rak', $rak);
+        }
+
+        $books = $query->orderBy('id', 'desc')->get();
+
+        $data = [
+            [
+                '<b>No</b>',
+                '<b>Kode Buku</b>',
+                '<b>ISBN</b>',
+                '<b>Judul Buku</b>',
+                '<b>Pengarang</b>',
+                '<b>Penerbit</b>',
+                '<b>Tahun Terbit</b>',
+                '<b>Kategori</b>',
+                '<b>Lokasi Rak</b>',
+                '<b>Stok</b>',
+                '<b>Sedang Dipinjam</b>',
+                '<b>Dibaca</b>',
+                '<b>Format Digital</b>',
+                '<b>Sinopsis / Deskripsi</b>',
+            ],
+        ];
+
+        foreach ($books as $idx => $book) {
+            $formats = [];
+            if (! empty($book->file_pdf)) {
+                $formats[] = 'PDF';
+            }
+            if (! empty($book->konten_online)) {
+                $formats[] = 'Teks Online';
+            }
+
+            $data[] = [
+                $idx + 1,
+                $book->kode_buku ?: '-',
+                $book->isbn ?: '-',
+                $book->judul,
+                $book->pengarang ?: '-',
+                $book->penerbit ?: '-',
+                $book->tahun_terbit ?: '-',
+                $book->kategori ?: 'Umum',
+                $book->rak ?: 'Rak Utama',
+                (int) $book->stok,
+                (int) ($book->active_loans_count ?? 0),
+                (int) ($book->dibaca ?? 0),
+                ! empty($formats) ? implode(' & ', $formats) : 'Cetak Saja',
+                $book->deskripsi ?: '-',
+            ];
+        }
+
+        $filename = 'Bibliografi_Perpustakaan_Widya_Mandala_'.date('Ymd_His');
+
+        if (class_exists('Shuchkin\SimpleXLSXGen')) {
+            \Shuchkin\SimpleXLSXGen::fromArray($data)->downloadAs($filename.'.xlsx');
+            exit;
+        }
+
+        return self::downloadCsv($filename.'.csv', array_map(
+            fn ($row) => array_map(fn ($v) => strip_tags((string) $v), $row),
+            $data
+        ));
+    }
+
+    /**
      * Fallback CSV stream generator
      */
     protected static function downloadCsv(string $filename, array $rows)

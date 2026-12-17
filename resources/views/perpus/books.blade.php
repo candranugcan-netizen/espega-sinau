@@ -12,6 +12,18 @@
             <p class="text-xs text-slate-500 mt-1">Kelola data bibliografi, penempatan rak buku, sampul WebP, dan unggah file PDF/teks untuk baca online.</p>
         </div>
         <div class="flex flex-wrap items-center gap-2">
+            <a href="{{ route('perpus.books.print_labels', request()->only(['q', 'kategori', 'rak'])) }}" target="_blank" class="inline-flex items-center gap-2 px-3.5 py-2.5 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 font-bold text-xs shadow-sm transition">
+                <i class="fa-solid fa-tag text-amber-600"></i>
+                <span>Label Buku (5x3)</span>
+            </a>
+            <a href="{{ route('perpus.books.print_qr_labels', request()->only(['q', 'kategori', 'rak'])) }}" target="_blank" class="inline-flex items-center gap-2 px-3.5 py-2.5 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 font-bold text-xs shadow-sm transition">
+                <i class="fa-solid fa-qrcode text-brand-600"></i>
+                <span>QR Buku (4x4)</span>
+            </a>
+            <a href="{{ route('perpus.books.export', request()->only(['q', 'kategori', 'rak'])) }}" class="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs shadow-sm transition">
+                <i class="fa-solid fa-file-export"></i>
+                <span>Export Excel</span>
+            </a>
             <button type="button" onclick="openModal('importBookModal')" class="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 font-bold text-xs shadow-sm transition">
                 <i class="fa-solid fa-file-excel text-emerald-600"></i>
                 <span>Import Excel</span>
@@ -120,6 +132,12 @@
                         </td>
                         <td class="px-5 py-3.5 text-right">
                             <div class="inline-flex items-center gap-1.5">
+                                <a href="{{ route('perpus.books.print_labels', ['book_id' => $book->id]) }}" target="_blank" class="px-2 py-1.5 rounded-lg bg-amber-50 hover:bg-amber-100 text-amber-700 font-bold text-[11px] transition" title="Cetak Label Buku 5x3 cm">
+                                    <i class="fa-solid fa-tag"></i>
+                                </a>
+                                <a href="{{ route('perpus.books.print_qr_labels', ['book_id' => $book->id]) }}" target="_blank" class="px-2 py-1.5 rounded-lg bg-blue-50 hover:bg-blue-100 text-brand-700 font-bold text-[11px] transition" title="Cetak QR Buku 4x4 cm">
+                                    <i class="fa-solid fa-qrcode"></i>
+                                </a>
                                 <button type="button" onclick='openEditBookModal(@json($book))' class="px-2.5 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-[11px] transition">
                                     Edit
                                 </button>
