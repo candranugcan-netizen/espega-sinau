@@ -20,5 +20,8 @@ class DatabaseSeeder extends Seeder
 
         $this->command->info('3. Seeding Akun Pengelola Perpustakaan Widya Mandala...');
         $this->call(PerpustakaanSeeder::class);
+
+        $this->command->info('4. Seeding Akun Admin...');
+        $this->call(AdminSeeder::class);
     }
 }
